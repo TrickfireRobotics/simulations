@@ -1,4 +1,4 @@
-.PHONY: hooks format attach
+.PHONY: hooks format attach health
 
 hooks:
 	pre-commit install --hook-type pre-commit --hook-type commit-msg
@@ -11,3 +11,6 @@ format:
 
 attach:
 	docker exec -it -e TERM=xterm-256color -e COLORTERM=truecolor simulations zsh
+
+health:
+	./.devcontainer/health-check.sh --both
