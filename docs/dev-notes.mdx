@@ -42,9 +42,10 @@ scripts that configure display and GPU access before the container starts.
 
 ### Image build
 
-`docker/Dockerfile` builds the Gazebo development image. It no longer contains VSG or Chrono.
-Chrono's slow, rarely-changing dependency build lives in `chrono/dependencies.Dockerfile` and is
-published as `ghcr.io/trickfirerobotics/simulations-vsg-chrono` by
+`docker/Dockerfile` builds the Gazebo development image directly from Ubuntu. Its dependencies are
+installed and cached locally, and CI does not publish a Gazebo image. Chrono's slow,
+rarely-changing dependency build lives in `chrono/dependencies.Dockerfile` and is published as
+`ghcr.io/trickfirerobotics/simulations-vsg-chrono` by
 [CI](https://github.com/TrickfireRobotics/simulations/blob/main/.github/workflows/images.yml). The
 smaller `chrono/Dockerfile` layers development tools over that dependency image.
 

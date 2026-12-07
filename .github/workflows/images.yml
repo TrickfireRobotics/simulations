@@ -1,4 +1,4 @@
-name: Build Images
+name: Build Chrono Image
 
 on:
     push:
@@ -6,7 +6,6 @@ on:
         paths:
             - ".github/workflows/images.yml"
             - ".github/workflows/build-image.yml"
-            - "docker/base.Dockerfile"
             - "chrono/dependencies.Dockerfile"
             - "chrono/patches/**"
     workflow_dispatch:
@@ -16,66 +15,7 @@ permissions:
     packages: write
 
 jobs:
-    changes:
-        runs-on: ubuntu-24.04
-        outputs:
-            base: ${{ steps.filter.outputs.base }}
-            vsg_chrono: ${{ steps.filter.outputs.vsg_chrono }}
-        steps:
-            - uses: actions/checkout@v7
-              with:
-                  fetch-depth: 0
-
-            - name: Detect changed Dockerfiles
-              id: filter
-              env:
-                  BEFORE: ${{ github.event.before }}
-              run: |
-                  all=false
-                  files=""
-                  if [ "$GITHUB_EVENT_NAME" != "push" ] ||
-                     [ -z "$BEFORE" ] ||
-                     ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-                      all=true
-                  else
-                      files="$(git diff --name-only "$BEFORE" "$GITHUB_SHA")"
-                      # a change to the workflows themselves rebuilds everything
-                      if printf '%s\n' "$files" |
-                         grep -qxE '\.github/workflows/(images|build-image)\.yml'; then
-                          all=true
-                      fi
-                  fi
-
-                  emit() {
-                      if [ "$all" = true ] || printf '%s\n' "$files" | grep -qxF "$2"; then
-                          echo "$1=true" >>"$GITHUB_OUTPUT"
-                      else
-                          echo "$1=false" >>"$GITHUB_OUTPUT"
-                      fi
-                  }
-                  emit base docker/base.Dockerfile
-
-                  if [ "$all" = true ] || printf '%s\n' "$files" |
-                     grep -qE '^chrono/(dependencies\.Dockerfile|patches/)'; then
-                      echo "vsg_chrono=true" >>"$GITHUB_OUTPUT"
-                  else
-                      echo "vsg_chrono=false" >>"$GITHUB_OUTPUT"
-                  fi
-
-                  cat "$GITHUB_OUTPUT"
-
-    base:
-        needs: changes
-        if: needs.changes.outputs.base == 'true'
-        uses: ./.github/workflows/build-image.yml
-        with:
-            image-name: ghcr.io/trickfirerobotics/simulations-base
-            dockerfile: docker/base.Dockerfile
-            cache-scope: base
-
     vsg-chrono:
-        needs: changes
-        if: needs.changes.outputs.vsg_chrono == 'true'
         uses: ./.github/workflows/build-image.yml
         with:
             image-name: ghcr.io/trickfirerobotics/simulations-vsg-chrono
