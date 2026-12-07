@@ -12,11 +12,9 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from .. import paths
 from ..output import die, info, warn
 from ..paths import (
     GAZEBO_BUILD_DIR,
-    GAZEBO_DRONE_ARTIFACTS_DIR,
     GAZEBO_INSTALL_DIR,
     GAZEBO_LOG_DIR,
     REPO_DIR,
@@ -49,39 +47,10 @@ def _descendant_pids(pid: int) -> list[int]:
     return pids
 
 
-def _robot_type(robot_name: str) -> str | None:
-    from .registry import load_robots_json
-
-    entry = next((e for e in load_robots_json() if e["name"] == robot_name), None)
-    return entry.get("type") if entry else None
-
-
 def _robot_entry(robot_name: str) -> dict | None:
     from .registry import load_robots_json
 
     return next((entry for entry in load_robots_json() if entry["name"] == robot_name), None)
-
-
-def _configure_ardupilot_env(robot_type: str | None, env: dict[str, str]) -> None:
-    """Point Gazebo at the plugin/models built into the Docker image"""
-    if robot_type != "ardupilot":
-        return
-
-    if not paths.ARDUCOPTER_BIN.is_file() or not paths.ARDUPILOT_GAZEBO_PLUGIN.is_file():
-        die("ArduPilot SITL + ardupilot_gazebo plugin are missing!")
-
-    for var, plugin_paths in (
-        (
-            "GZ_SIM_RESOURCE_PATH",
-            [paths.ARDUPILOT_GAZEBO_DIR / "models", paths.ARDUPILOT_GAZEBO_DIR / "worlds"],
-        ),
-        ("GZ_SIM_SYSTEM_PLUGIN_PATH", [paths.ARDUPILOT_GAZEBO_BUILD_DIR]),
-    ):
-        existing = [p for p in env.get(var, "").split(":") if p]
-        additions = [str(p) for p in plugin_paths if str(p) not in existing]
-        env[var] = ":".join(additions + existing)
-
-    env["ARDUCOPTER_BIN"] = str(paths.ARDUCOPTER_BIN)
 
 
 def in_pixi() -> bool:
@@ -322,16 +291,14 @@ def _describe_display(env: dict[str, str], render_prefix: list[str]) -> str:
 def _print_launch_banner(
     *,
     robot_name: str,
-    robot_type: str | None,
     env: dict[str, str],
     render_prefix: list[str],
     log_path: Path,
     controller_gui: bool = False,
 ) -> None:
-    simulator = "gazebo + ArduPilot SITL" if robot_type == "ardupilot" else "gazebo"
     rows = [
         ("Robot", robot_name),
-        ("Simulator", simulator),
+        ("Simulator", "gazebo"),
         ("Display", _describe_display(env, render_prefix)),
         ("Log", str(log_path)),
     ]
@@ -388,7 +355,6 @@ def build_and_launch(
     *,
     build_only: bool = False,
     no_build: bool = False,
-    local_qgc: bool = False,
     controller_gui: bool = False,
     launch_args: list[str] | None = None,
 ) -> None:
@@ -406,12 +372,9 @@ def build_and_launch(
 
     build = not no_build
     launch = not build_only
-    robot_type = _robot_type(robot_name)
     env = os.environ.copy()
     env["ROS_LOG_DIR"] = str(GAZEBO_LOG_DIR / "ros")
-    env["TF_GAZEBO_DRONE_ARTIFACTS_DIR"] = str(GAZEBO_DRONE_ARTIFACTS_DIR)
     render_prefix = _configure_rendering(env)
-    _configure_ardupilot_env(robot_type, env)
     launch_pkg, description_packages, launch_file_name = _validate_robot_layout(robot_name)
 
     if build:
@@ -423,13 +386,10 @@ def build_and_launch(
     log_dir = GAZEBO_LOG_DIR
     log_dir.mkdir(parents=True, exist_ok=True)
     (log_dir / "ros").mkdir(exist_ok=True)
-    if robot_type == "ardupilot":
-        GAZEBO_DRONE_ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"{robot_name}-gazebo-{datetime.now():%Y-%m-%d_%H-%M}.log"  # noqa: DTZ005
 
     _print_launch_banner(
         robot_name=robot_name,
-        robot_type=robot_type,
         env=env,
         render_prefix=render_prefix,
         log_path=log_path,
@@ -475,8 +435,6 @@ def build_and_launch(
 
     info("Sourcing ROS2 environment and launching simulation...")
     ros_launch_args = ["gui:=true"]
-    if robot_type == "ardupilot" and local_qgc:
-        ros_launch_args.append("qgc:=false")
     ros_launch_args += launch_args or []
     quoted_launch_args = " ".join(shlex.quote(arg) for arg in ros_launch_args)
     # started with `&` before `exec` replaces this shell's own pid with ros2 launch, so it

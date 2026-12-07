@@ -9,10 +9,6 @@
         "launch_file": "viator_chassis.launch.py"
     },
     {
-        "name": "drone",
-        "type": "ardupilot"
-    },
-    {
         "name": "viator",
         "description_packages": [
             "viator_description",

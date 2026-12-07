@@ -93,12 +93,6 @@ def _launch_gazebo(robot: str, remaining: list[str]) -> None:
     p.add_argument("--build-only", action="store_true")
     p.add_argument("--no-build", action="store_true")
     p.add_argument(
-        "-lq",
-        "--local-qgc",
-        action="store_true",
-        help="Don't launch QGroundControl in-container (drone only) - use your own local one",
-    )
-    p.add_argument(
         "-c",
         "--controller",
         "--controller-ui",
@@ -182,7 +176,6 @@ def _launch_gazebo(robot: str, remaining: list[str]) -> None:
         robot,
         build_only=args.build_only,
         no_build=args.no_build,
-        local_qgc=args.local_qgc,
         controller_gui=args.controller_ui,
         launch_args=[*flag_launch_args, *args.launch_args],
     )

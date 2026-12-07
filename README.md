@@ -11,7 +11,6 @@ Two complementary environments, both driven by a single Python `sim` CLI: [**Gaz
 - **Viator** - our complete rover model with its arm, drivebase, cameras, and GNSS
 - **Marsyard terrain** - a heightmap of the European Rover Challenge terrain, for realistic Mars-like drive and arm testing
 - **Deformable terrain** - wheel-soil interaction in Chrono via the [SCM model](https://api.projectchrono.org/manual_SCM.html)
-- **Drone** - simulated through [ArduPilot](https://ardupilot.org/)
 
 <img src="assets/screenshots/gazebo-viator.png" width="100%" alt="Gazebo Rover screenshot">
 <img src="assets/screenshots/chrono-apollo-wheel.png" width="100%" alt="Chrono screenshot">

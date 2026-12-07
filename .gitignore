@@ -20,7 +20,7 @@ __pycache__
 build/
 **/.venv
 
-# Gazebo and ArduPilot generated files
+# Gazebo generated files
 gazebo/.artifacts/
 
 # sim tests
