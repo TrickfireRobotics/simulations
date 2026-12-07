@@ -1,7 +1,4 @@
-ARG VSG_CHRONO_TAG=latest
 ARG BASE_TAG=latest
-
-FROM ghcr.io/trickfirerobotics/simulations-vsg-chrono:${VSG_CHRONO_TAG} AS vsg-chrono
 
 FROM ghcr.io/trickfirerobotics/simulations-base:${BASE_TAG} AS sim
 
@@ -12,21 +9,6 @@ ARG NOVNC_PORT
 ARG ROSBRIDGE_PORT
 
 # ---------------------------------------------------------------------------- #
-#                                 VSG + CHRONO                                 #
-# ---------------------------------------------------------------------------- #
-
-RUN echo "----------------- VSG + CHRONO --------------"
-
-# Prebuilt in the vsg-chrono image (see top of file) instead of compiled here.
-ENV VSG_INSTALL_DIR=/opt/vsg
-ENV LD_LIBRARY_PATH=/opt/vsg/lib
-
-COPY --from=vsg-chrono /opt/vsg /opt/vsg
-COPY --from=vsg-chrono /home/trickfire/chrono /home/trickfire/chrono
-
-RUN chown -R trickfire:trickfire /home/trickfire/chrono
-
-# ---------------------------------------------------------------------------- #
 #                                  DEV TOOLING                                 #
 # ---------------------------------------------------------------------------- #
 
@@ -35,9 +17,9 @@ RUN echo "--------------- DEV TOOLING ----------------"
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends \
-    clangd libomp-18-dev openssh-server python3.12-venv wget zstd \
+    clangd openssh-server python3.12-venv wget zstd \
     build-essential cmake ninja-build git-lfs \
-    libeigen3-dev libvulkan-dev libxcb1-dev pkg-config python3-evdev
+    python3-evdev
 
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip3 install ruff pre-commit --break-system-packages --ignore-installed

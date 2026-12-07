@@ -1,9 +1,11 @@
 ---
-title: Docker & Devcontainers
-description: Run the simulation inside a Docker container.
+title: Gazebo Dev Container
+description: Run Gazebo inside its development container.
 ---
 
-Everything runs inside a Docker container with all dependencies pinned and pre-built. It's slower to start than [native (pixi)](../setup/pixi) on most systems (not Linux, Docker there works at close-to-native speeds) but works on any OS, including Chrono, without a local ROS/Gazebo install. This project uses [devcontainers](https://containers.dev/), built with the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) or the [CLI](https://code.visualstudio.com/docs/devcontainers/devcontainer-cli).
+Gazebo runs inside a Docker container with its ROS and simulation dependencies pinned and pre-built. It's slower to start than [native pixi](./pixi.mdx) on most systems, although Docker on Linux works at close-to-native speeds. This project uses [Dev Containers](https://containers.dev/), built with the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) or the [CLI](https://code.visualstudio.com/docs/devcontainers/devcontainer-cli).
+
+Chrono is not part of this image. Open the `chrono/` directory with its separate [Chrono Dev Container](../chrono/chrono.mdx).
 
 ## 1. Build the devcontainer
 
@@ -142,10 +144,9 @@ container from.
         <Callout type="info">
             This log line specifically is only printed in the VNC/headless fallback path, since it comes from the
             container's own Xorg server picking a driver. It does **not** mean the NVIDIA runtime only matters for
-            VNC: `runtime: nvidia` is applied to the container in every display mode, and Vulkan/Chrono rendering
-            (`vkcube`, vsg-chrono) always benefits from it regardless of which display path is active. Wayland
-            passthrough in particular still renders client-side inside the container, so it also needs the runtime
-            for real GPU acceleration - only the X11 passthrough case can lean on the host's own GPU for rendering.
+            VNC: `runtime: nvidia` is applied to the container in every display mode. Wayland passthrough renders
+            client-side inside the container, so it also needs the runtime for real GPU acceleration. Only X11
+            passthrough can lean on the host's own GPU for rendering.
         </Callout>
 
     </Tab>
@@ -156,9 +157,6 @@ container from.
 
 - **X11 (Gazebo/RViz):** run `xeyes` inside the container - a pair of animated eyes should
   appear.
-- **Vulkan (Chrono):** run `vkcube` inside the container - a spinning textured cube should
-  render.
-
 On macOS/Windows, `xeyes` only proves the X11 connection, not GL - check that separately:
 
 ```bash title="Container"
@@ -177,7 +175,7 @@ the 3D X server" means run `bash .devcontainer/x_server.sh`.
 
 ## 3. Launch the sim
 
-Once the display works, head to [Running Gazebo](../gazebo/gazebo) to launch your first sim.
+Once the display works, head to [Running Gazebo](../gazebo/gazebo.mdx) to launch your first sim.
 
 ---
 
@@ -189,7 +187,7 @@ Once the display works, head to [Running Gazebo](../gazebo/gazebo) to launch you
     for other distros.
 </Callout>
 
-If you have a Linux system with a NVIDIA GPU, you can use a special Docker runtime (`nvidia-container-toolkit`) to give the container hardware access to it - this speeds up both GL rendering (Gazebo/RViz) and Vulkan (Chrono) in every display mode, not just VNC. `host-env.sh` detects it automatically and enables it for you, but the runtime has to be installed and registered with Docker first. On a Debian-based distro, run this on your host:
+If you have a Linux system with an NVIDIA GPU, you can use a special Docker runtime (`nvidia-container-toolkit`) to give the container hardware access to it. This speeds up Gazebo and RViz rendering in every display mode, not just VNC. `host-env.sh` detects it automatically and enables it for you, but the runtime has to be installed and registered with Docker first. On a Debian-based distro, run this on your host:
 
 ```bash
 curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \

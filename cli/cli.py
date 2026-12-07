@@ -3,7 +3,6 @@
 import argparse
 import sys
 
-from .chrono.cli import add_chrono_parser
 from .gazebo.cli import add_gazebo_parser
 from .output import die
 
@@ -12,7 +11,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sim", description="TrickFire simulation launcher")
     subparsers = parser.add_subparsers(dest="simulator", required=True)
     add_gazebo_parser(subparsers)
-    add_chrono_parser(subparsers)
     return parser
 
 

@@ -25,7 +25,7 @@ struct WheelOption {
 
 /// The procedural cylinder, Chrono's tractor wheel, and one entry per *.obj file found in
 /// chrono/data/models/wheels/ - drop a mesh in there and it shows up here under its
-/// filename, in both `sim chrono run <wheel>` and the GUI's wheel dropdown.
+/// filename, in both `make run WHEEL=<wheel>` and the GUI's wheel dropdown.
 ///
 /// A sibling "<name>.toml" file next to "<name>.obj" can set any of:
 ///

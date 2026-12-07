@@ -37,4 +37,3 @@ alias gtl='gz topic -l'
 alias gte='gz topic -e -t'
 
 alias sg='sim gazebo'
-alias sc='sim chrono'

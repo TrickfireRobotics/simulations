@@ -78,8 +78,6 @@ int main() {
     vis->SetGuiFontSize(13.0f * config.ui_scale);
     vis->SetLightIntensity(1.0f);
     vis->SetLightDirection(1.5 * CH_PI_2, CH_PI_4);
-    vis->SetLogo(TRICKFIRE_LOGO_PATH);
-    vis->SetLogoHeight(56.0f * config.ui_scale);
     vis->Initialize();
 
     gui->SetCamera(vis->Camera());

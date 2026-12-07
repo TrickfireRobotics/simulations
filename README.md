@@ -4,7 +4,7 @@
 
 Rover simulation environments for TrickFire Robotics.
 
-Two complementary environments, both driven by a single Python `sim` CLI: [**Gazebo Harmonic**](https://gazebosim.org/docs/harmonic/install/) with [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/index.html) for simulating robot subsystems and joint control, and [**Project Chrono**](https://projectchrono.org/) for high-fidelity terrain and wheel-soil physics. The whole project is containerized in a Docker environment with user environment passthrough or using with [pixi](https://pixi.prefix.dev/latest/).
+The repository contains two independent simulation projects. The root project runs [**Gazebo Harmonic**](https://gazebosim.org/docs/harmonic/install/) with [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/index.html) for robot subsystems and joint control. The [`chrono/`](./chrono/) project runs [**Project Chrono**](https://projectchrono.org/) for high-fidelity terrain and wheel-soil physics, with its own container and build commands.
 
 ## Highlights
 
@@ -21,7 +21,7 @@ Two complementary environments, both driven by a single Python `sim` CLI: [**Gaz
 
 - [Getting Started](https://docs.trickfirerobotics.com/simulations) - native setup, Dev Container alternative, first launch
 - [Running Gazebo](https://docs.trickfirerobotics.com/simulations/gazebo/gazebo) - targets, features, and launch settings
-- [Running Chrono](https://docs.trickfirerobotics.com/simulations/chrono/chrono) - `sim chrono` CLI usage
+- [Running Chrono](https://docs.trickfirerobotics.com/simulations/chrono/chrono) - standalone Chrono container and commands
 - [Dev Notes](https://docs.trickfirerobotics.com/simulations/dev-notes) - architecture decisions, Docker environment internals, CLI tips
 
 ## Credits

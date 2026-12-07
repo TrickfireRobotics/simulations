@@ -1,0 +1,19 @@
+{
+    "name": "simulations-chrono",
+    "dockerComposeFile": "../compose.yml",
+    "service": "chrono",
+    "runServices": ["chrono"],
+    "workspaceFolder": "/workspace/chrono",
+    "initializeCommand": "bash .devcontainer/host-env.sh",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-vscode.cmake-tools",
+                "josetr.cmake-language-support-vscode",
+                "llvm-vs-code-extensions.vscode-clangd",
+                "ms-vscode.makefile-tools",
+                "tamasfe.even-better-toml"
+            ]
+        }
+    }
+}

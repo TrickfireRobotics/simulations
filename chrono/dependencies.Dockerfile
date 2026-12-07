@@ -1,4 +1,4 @@
-# Prebuilt VulkanSceneGraph + Chrono base image
+# prebuilt VulkanSceneGraph + Chrono dependency image
 
 FROM ubuntu:24.04
 
@@ -101,15 +101,15 @@ RUN git clone -c advice.detachedHead=false --depth 1 --branch v0.7.0 \
 ARG CHRONO_COMMIT=dbdc98932c496f10d37bae3f914cf148c19e9a49
 
 RUN git clone --filter=blob:none --no-checkout \
-    https://github.com/projectchrono/chrono.git /home/trickfire/chrono && \
-    git -C /home/trickfire/chrono checkout --detach ${CHRONO_COMMIT} && \
-    git -C /home/trickfire/chrono submodule update --init --recursive --depth 1 && \
-    git -C /home/trickfire/chrono rev-parse HEAD > /home/trickfire/chrono-commit.txt
+    https://github.com/projectchrono/chrono.git /opt/chrono && \
+    git -C /opt/chrono checkout --detach ${CHRONO_COMMIT} && \
+    git -C /opt/chrono submodule update --init --recursive --depth 1 && \
+    git -C /opt/chrono rev-parse HEAD > /opt/chrono-commit.txt
 
-COPY docker/patches/ /tmp/chrono-patches/
+COPY chrono/patches/ /tmp/chrono-patches/
 RUN for patch in /tmp/chrono-patches/*.patch; do \
     echo "applying $(basename "${patch}")" && \
-    git -C /home/trickfire/chrono apply --verbose "${patch}" || exit 1; \
+    git -C /opt/chrono apply --verbose "${patch}" || exit 1; \
     done && rm -rf /tmp/chrono-patches
 
 # Chrono's FindSIMD.cmake defaults to -march=native, which pins the binaries to the CI
@@ -126,7 +126,7 @@ RUN case "${TARGETARCH}" in \
     *) echo "unsupported TARGETARCH '${TARGETARCH}'" >&2; exit 1 ;; \
     esac > /tmp/simd-baseline
 
-RUN cmake -S /home/trickfire/chrono -B /home/trickfire/chrono/build \
+RUN cmake -S /opt/chrono -B /opt/chrono/build \
     -GNinja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_PREFIX_PATH=${VSG_INSTALL_DIR} \
@@ -137,6 +137,6 @@ RUN cmake -S /home/trickfire/chrono -B /home/trickfire/chrono/build \
     -DvsgXchange_DIR=${VSG_INSTALL_DIR}/lib/cmake/vsgXchange \
     -DvsgImGui_DIR=${VSG_INSTALL_DIR}/lib/cmake/vsgImGui
 
-RUN cmake --build /home/trickfire/chrono/build \
+RUN cmake --build /opt/chrono/build \
     --target demo_VEH_SCMTerrain_RigidTire \
     --parallel ${BUILD_JOBS:-$(nproc)}

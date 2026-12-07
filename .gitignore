@@ -40,10 +40,7 @@ docker/.env.local
 # trickfire-docs
 dist/
 
-# chrono sim
-results/
-
-# Generated from the chassis URDF by `sim chrono rover import`
+# generated Chrono rover assets
 chrono/data/rovers/
 
 # debug onshape zip exports

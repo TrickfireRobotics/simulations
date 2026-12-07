@@ -122,7 +122,7 @@ start_container() {
 setup_display() {
     log "Setting up the container display"
     if ! docker exec "$container" "$x_server"; then
-        warn "display setup failed, GUI apps (Gazebo, RViz, Chrono) will not run"
+        warn "display setup failed, GUI apps (Gazebo and RViz) will not run"
         warn "check /tmp/start_x_server.log in the container, or run 'make health'"
     fi
 }

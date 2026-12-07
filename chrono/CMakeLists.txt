@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.18)
 project(trickfire_sim CXX)
 
-set(CHRONO_DIR "/home/trickfire/chrono/build/cmake"
+set(CHRONO_DIR "/opt/chrono/build/cmake"
     CACHE PATH "Path to Chrono's cmake/ directory inside the build tree")
 
 find_package(Chrono
@@ -25,7 +25,6 @@ target_include_directories(sim PRIVATE src)
 target_compile_definitions(sim PRIVATE
     CHRONO_DATA_PATH="${CMAKE_SOURCE_DIR}/data/"
     CHRONO_VEHICLE_DATA_PATH="${CHRONO_VEHICLE_DATA_DIR}"
-    TRICKFIRE_LOGO_PATH="${CMAKE_SOURCE_DIR}/../assets/trickfire-logo.png"
 )
 
 # Chrono::Chrono_vsg carries vsg, vsgXchange and vsgImGui as interface dependencies,

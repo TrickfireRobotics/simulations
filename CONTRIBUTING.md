@@ -7,15 +7,21 @@ Thanks for wanting to contribute to this repo! This guide covers the layout of t
 ```
 simulations/
 ├── gazebo/          # ROS 2 workspace - Gazebo simulation packages
-├── chrono/          # Project Chrono terrain/wheel simulation
-├── cli/             # Python CLI (the `sim` command)
+├── chrono/          # Self-contained Project Chrono subproject
+│   ├── .devcontainer/
+│   ├── Dockerfile
+│   ├── compose.yml
+│   ├── dependencies.Dockerfile
+│   ├── Makefile
+│   ├── data/
+│   └── src/
+├── cli/             # Gazebo Python CLI (the `sim` command)
 │   ├── cli.py       # Main entry point and argument parsing
 │   ├── drpc.py      # Discord RPC integration
 │   ├── paths.py     # Workspace path utilities
 │   ├── output.py    # Terminal output helpers (info, warn, die)
-│   ├── gazebo/      # `sim gazebo *` sub-commands
-│   └── chrono/      # `sim chrono *` sub-commands
-├── docker/          # Dockerfile and docker-compose files
+│   └── gazebo/      # `sim gazebo *` subcommands
+├── docker/          # Gazebo Dockerfile and Compose configuration
 ├── pixi.toml        # Native environment definition (ROS 2 Jazzy + Gazebo Harmonic)
 ├── assets/          # Club branding
 ├── robots.json      # Gazebo runtime target registry
@@ -42,6 +48,9 @@ When adding or modifying a package, keep `package.xml` and `CMakeLists.txt` up t
 
 Project Chrono simulations for wheel-soil interaction research using the SCM (Soil Contact Model). Still in early development.
 
+Open `chrono/` as its own Dev Container. Use `make run`, `make run WHEEL=<wheel>`, `make wheels`,
+and `make clean` from inside it. The subproject does not use the root Python CLI or Gazebo image.
+
 ```
 chrono/
 ├── CMakeLists.txt
@@ -64,16 +73,12 @@ interface dependency of `Chrono::Chrono_vsg`). Do not vendor a second copy of Im
 
 ### `cli/` - Simulation CLI
 
-Python package providing the `sim` command. Two top-level subcommands:
+Python package providing the root `sim` command for Gazebo:
 
 **`sim gazebo`** - Gazebo/ROS 2 simulation:
 
 - `cli/gazebo/launch.py` - Gazebo build, environment, and launch orchestration
 - `cli/gazebo/registry.py` - Runtime target registry loader
-
-**`sim chrono`** - Chrono SCM terrain simulation:
-
-- `cli/chrono/chrono.py` - `sim chrono run` / `sim chrono clean`
 
 **Shared:**
 
@@ -109,11 +114,17 @@ Pre-commit hooks enforce all formatters automatically at commit time. You can al
 pre-commit run
 ```
 
-For Python specifically:
+For Python specifically, from the repository root:
 
 ```bash
 ruff check .
 ruff format .
+```
+
+For Chrono C++, from `chrono/`:
+
+```bash
+make format
 ```
 
 Configuration lives in `ruff.toml`. Generated Gazebo files under `gazebo/.artifacts` are excluded automatically.

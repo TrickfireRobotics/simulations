@@ -7,7 +7,8 @@ on:
             - ".github/workflows/images.yml"
             - ".github/workflows/build-image.yml"
             - "docker/base.Dockerfile"
-            - "docker/vsg-chrono.Dockerfile"
+            - "chrono/dependencies.Dockerfile"
+            - "chrono/patches/**"
     workflow_dispatch:
 
 permissions:
@@ -46,14 +47,20 @@ jobs:
                   fi
 
                   emit() {
-                      if [ "$all" = true ] || printf '%s\n' "$files" | grep -qxF "docker/$2"; then
+                      if [ "$all" = true ] || printf '%s\n' "$files" | grep -qxF "$2"; then
                           echo "$1=true" >>"$GITHUB_OUTPUT"
                       else
                           echo "$1=false" >>"$GITHUB_OUTPUT"
                       fi
                   }
-                  emit base base.Dockerfile
-                  emit vsg_chrono vsg-chrono.Dockerfile
+                  emit base docker/base.Dockerfile
+
+                  if [ "$all" = true ] || printf '%s\n' "$files" |
+                     grep -qE '^chrono/(dependencies\.Dockerfile|patches/)'; then
+                      echo "vsg_chrono=true" >>"$GITHUB_OUTPUT"
+                  else
+                      echo "vsg_chrono=false" >>"$GITHUB_OUTPUT"
+                  fi
 
                   cat "$GITHUB_OUTPUT"
 
@@ -72,5 +79,5 @@ jobs:
         uses: ./.github/workflows/build-image.yml
         with:
             image-name: ghcr.io/trickfirerobotics/simulations-vsg-chrono
-            dockerfile: docker/vsg-chrono.Dockerfile
+            dockerfile: chrono/dependencies.Dockerfile
             cache-scope: vsg-chrono

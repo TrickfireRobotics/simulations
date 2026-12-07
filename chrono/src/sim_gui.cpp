@@ -89,7 +89,7 @@ SimGui::SimGui(SimState* state, ScmScene* scene, ChScmVisualizationVSG* scm_vis,
 }
 
 void SimGui::render(vsg::CommandBuffer& cb) {
-    // Down the right edge, clear of the logo and of Chrono's own window at the top left
+    // down the right edge, clear of Chrono's own window at the top left
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     const float width = 380.0f * m_scale;
     const float margin = 10.0f * m_scale;
