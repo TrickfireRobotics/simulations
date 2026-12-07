@@ -360,7 +360,7 @@ def build_and_launch(
 ) -> None:
     """Build the ROS 2 workspace and launch a robot simulation."""
     if build_only and no_build:
-        die("Use either --build-only or --no-build, not both")
+        die("Build mode cannot be both 'only' and 'reuse'")
 
     if in_pixi():
         _setup_pixi_env()
@@ -426,7 +426,7 @@ def build_and_launch(
 
     if not setup_bash.is_file():
         die(
-            "Missing gazebo/.artifacts/install/setup.bash - run without --no-build once to generate it"
+            "Missing gazebo/.artifacts/install/setup.bash - rerun with --build fresh to generate it"
         )
 
     if not launch:

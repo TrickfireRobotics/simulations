@@ -1,20 +1,71 @@
 [
     {
-        "name": "arm"
+        "name": "arm",
+        "description": "Standalone arm simulation",
+        "features": {
+            "keyboard": {
+                "description": "Control it through the keyboard gamepad",
+                "controller_ui": true
+            },
+            "joints": {
+                "description": "Open the arm joint control window",
+                "launch_args": {
+                    "joint_gui": true
+                }
+            }
+        }
     },
     {
         "name": "viator_chassis",
+        "description": "Viator chassis and drivebase simulation",
         "description_package": "viator_description",
         "launch_package": "viator_sim",
-        "launch_file": "viator_chassis.launch.py"
+        "launch_file": "viator_chassis.launch.py",
+        "features": {
+            "keyboard": {
+                "description": "Drive it through the keyboard gamepad",
+                "controller_ui": true
+            }
+        }
     },
     {
         "name": "viator",
+        "description": "Complete Viator rover simulation",
         "description_packages": [
             "viator_description",
             "arm_description"
         ],
         "launch_package": "viator_sim",
-        "launch_file": "viator.launch.py"
+        "launch_file": "viator.launch.py",
+        "features": {
+            "keyboard": {
+                "description": "Control it through the keyboard gamepad",
+                "controller_ui": true
+            },
+            "ttt": {
+                "description": "Spawn the TTT task model",
+                "launch_args": {
+                    "ttt": true
+                }
+            },
+            "ar-tags": {
+                "description": "Spawn three ArUco test tags",
+                "launch_args": {
+                    "ar_tags": true
+                }
+            },
+            "free-camera": {
+                "description": "Stop the Gazebo camera following the rover",
+                "launch_args": {
+                    "follow_rover": false
+                }
+            },
+            "joints": {
+                "description": "Open the arm joint control window",
+                "launch_args": {
+                    "joint_gui": true
+                }
+            }
+        }
     }
 ]

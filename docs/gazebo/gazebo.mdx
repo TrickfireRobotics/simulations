@@ -6,39 +6,49 @@ description: How to build and launch robot simulations with the Gazebo sim CLI.
 Gazebo simulations are launched through the `sim gazebo` CLI:
 
 ```bash
-sim gazebo <robot_name>
+sim gazebo <target> [feature ...]
 ```
 
 <Callout>With **pixi**, prefix it all of the `sim ...` commands here with `pixi run`</Callout>
 
-## Flags
+## Targets and features
 
-| Option                               | Default | Description                                                          |
-| ------------------------------------ | ------- | -------------------------------------------------------------------- |
-| `--no-build`                         | off     | Skip the `colcon build` step.                                        |
-| `--build-only`                       | off     | Build the workspace but don't launch the simulation.                 |
-| `-c`, `--controller-ui`              | off     | Open a keyboard-to-gamepad GUI alongside the simulation (see below). |
-| `--ttt` / `--no-ttt`                 | off     | Spawn the TTT task model. Viator only.                               |
-| `--follow-rover` / `--no-follow-rover` | on      | Make the Gazebo camera follow Viator. Viator only.                   |
-| `--joint-gui` / `--no-joint-gui`     | off     | Open the arm joint control GUI. Viator and arm only.                 |
+The registry exposes three simulation targets:
 
-Available simulation targets include `viator`, `viator_chassis`, and `arm`. Use `viator` for the complete rover with its arm, ZED camera, and GNSS. The component targets are for focused mechanical testing.
+| Target           | Purpose                                     |
+| ---------------- | ------------------------------------------- |
+| `viator`         | Complete rover with arm, camera, and GNSS   |
+| `viator_chassis` | Chassis and drivebase mechanical testing    |
+| `arm`            | Standalone arm and joint mechanical testing |
 
-The Viator flags can be combined in one command. For example, this starts the controller UI and
-TTT model while leaving camera follow at its default:
+Each target has a short list of named features. Features can be combined without remembering a
+separate flag for each launch argument. This starts the keyboard controller and TTT model:
 
 ```bash
-sim gazebo viator --controller-ui --ttt
+sim gazebo viator keyboard ttt
 ```
 
-Any trailing `name:=value` pairs are passed to ROS launch. The lower-level equivalents
-`ttt:=true` and `follow_rover:=false` remain available, along with sensor settings such as
-`zed_frame_rate:=30`.
+Run `sim gazebo <target> --help` to see only the features valid for that target. The complete
+Viator target currently provides `keyboard`, `ttt`, `ar-tags`, `free-camera`, and `joints`.
+
+Build behavior uses one option:
+
+| Option                  | Behavior                                         |
+| ----------------------- | ------------------------------------------------ |
+| `--build fresh`         | Clean, build, and launch. This is the default.   |
+| `--build reuse`         | Reuse the existing build and launch immediately. |
+| `--build only`          | Build without launching.                         |
+
+For uncommon ROS launch settings, use the repeatable `--set` option:
+
+```bash
+sim gazebo viator --set zed_frame_rate=30 --set rviz=false
+```
 
 ## Driving without a physical gamepad
 
 ```bash
-sim gazebo viator --controller-ui
+sim gazebo viator keyboard
 ```
 
 Opens a small window that, while focused, turns your keyboard into a virtual Xbox 360 gamepad
@@ -60,9 +70,7 @@ driving if you click away.
 | `Space`      | Y                       | double-tap to swap drivebase/arm mode |
 
 This needs `/dev/uinput`, which the Dev Container bind-mounts from the host alongside
-`/dev/input` - see [Docker setup](../../setup/docker/) if it's missing or inaccessible.
-
-Any `name:=value` arguments are passed through to the robot's ROS launch file, e.g. `sim gazebo chassis rviz:=false`.
+`/dev/input` - see [Docker setup](../setup/docker.mdx) if it's missing or inaccessible.
 
 ## Cleaning the workspace
 
@@ -87,20 +95,20 @@ This deletes the ROS build, install, and log directories under `gazebo/.artifact
     </Accordion>
     <Accordion title='RViz crashes with "Unable to create the rendering window", or Gazebo shows a blank window (macOS/Windows)'>
         The `VirtualGL` path that gives OGRE2 a working GL context isn't active. Check for a
-        warning from `sim gazebo` at startup, then see [Docker setup](../../setup/docker/) for
+        warning from `sim gazebo` at startup, then see [Docker setup](../setup/docker.mdx) for
         how to verify and fix it.
     </Accordion>
     <Accordion title="Package not found errors after launch">
         Try running `sim gazebo clean` and building again.
     </Accordion>
-    <Accordion title="`sim gazebo ... -c` fails with a /dev/uinput error">
+    <Accordion title="`sim gazebo ... keyboard` fails with a /dev/uinput error">
         The error message tells you which fix applies: load the kernel module with
         `sudo modprobe uinput` if it's missing entirely, or add yourself to the `input` group
         (and re-login) if it exists but you can't write to it. Restart the Dev Container
         afterwards so the `/dev/uinput` bind mount picks it up.
     </Accordion>
     <Accordion title="The requested target is not found">
-        `sim gazebo <robot_name>` takes a target name (`viator`, `viator_chassis`, `arm` ...)
+        `sim gazebo <target>` takes a target name (`viator`, `viator_chassis`, or `arm`)
         from `robots.json`, not a package name. Check that the target and its package mappings are
         present in the registry.
     </Accordion>

@@ -20,7 +20,7 @@ Two complementary environments, both driven by a single Python `sim` CLI: [**Gaz
 **Full documentation is at [docs.trickfirerobotics.com/simulations](https://docs.trickfirerobotics.com/simulations)**
 
 - [Getting Started](https://docs.trickfirerobotics.com/simulations) - native setup, Dev Container alternative, first launch
-- [Running Gazebo](https://docs.trickfirerobotics.com/simulations/gazebo/gazebo) - `sim gazebo` CLI usage and flags
+- [Running Gazebo](https://docs.trickfirerobotics.com/simulations/gazebo/gazebo) - targets, features, and launch settings
 - [Running Chrono](https://docs.trickfirerobotics.com/simulations/chrono/chrono) - `sim chrono` CLI usage
 - [Dev Notes](https://docs.trickfirerobotics.com/simulations/dev-notes) - architecture decisions, Docker environment internals, CLI tips
 

@@ -40,9 +40,9 @@ This downloads ~3-5 GB on first run, and takes a while. Subsequent runs are inst
 You can now launch the sim. It is the same as you would [normally would](../gazebo/gazebo) but all the commands are always prefixed by `pixi run` to use the pixi environment like so:
 
 ```bash
-pixi run sim gazebo <robot_name>
+pixi run sim gazebo <target>
 ```
 
 <Callout type="warning" title="Note">
-    Do not use `pixi shell` as your regular working shell. It modifies library paths in a way that can break system tools like `git`. Use `pixi run <command>` instead. For example: `pixi run sim gazebo native arm`.
+    Do not use `pixi shell` as your regular working shell. It modifies library paths in a way that can break system tools like `git`. Use `pixi run <command>` instead. For example: `pixi run sim gazebo arm`.
 </Callout>

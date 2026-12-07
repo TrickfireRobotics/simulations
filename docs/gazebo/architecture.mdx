@@ -52,9 +52,9 @@ This is a shared package containing cross-package repetitive code & also indepen
 
 | Command       | Source                      | Purpose                                                                                                                                                            |
 | ------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `move_joints` | `sim_common/move_joints.py` | Publishes a single `JointTrajectory` and exits. See [Moving Joints](./moving-joints#move_joints-node-cli).                                                         |
-| `joint_gui`   | `sim_common/joint_gui.py`   | Tkinter joint slider GUI. See [Moving Joints](./moving-joints#joint-gui) for usage, or [Joint GUI internals](#joint-gui-internals) below for how it's implemented. |
-| `controller_gui` | `sim_common/controller_gui.py` | Tkinter keyboard-to-virtual-gamepad GUI, for driving a sim without a physical controller. See [Running Gazebo](./gazebo#driving-without-a-physical-gamepad). |
+| `move_joints` | `sim_common/move_joints.py` | Publishes a single `JointTrajectory` and exits. See [Moving Joints](./moving-joints.mdx#move_joints-node-cli).                                                         |
+| `joint_gui`   | `sim_common/joint_gui.py`   | Tkinter joint slider GUI. See [Moving Joints](./moving-joints.mdx#joint-gui) for usage, or [Joint GUI internals](#joint-gui-internals) below for how it's implemented. |
+| `controller_gui` | `sim_common/controller_gui.py` | Tkinter keyboard-to-virtual-gamepad GUI, for driving a sim without a physical controller. See [Running Gazebo](./gazebo.mdx#driving-without-a-physical-gamepad). |
 | `drivebase`   | `sim_common/drivebase.py`   | Sim equivalent of the real rover's drivebase node - converts joystick deflection messages into wheel velocity commands, mirroring `urc-2023/src/drivebase`.        |
 | `arm`         | `sim_common/arm.py`         | Sim equivalent of the real rover's arm node - jogs the arm's joints from mission-control's arm-mode bindings (sticks, triggers and A/B) via the joint trajectory controller. |
 
@@ -120,21 +120,30 @@ Its `share/` install path is added to `GZ_SIM_RESOURCE_PATH` at launch time so G
 
 ## `robots.json`
 
-The repo-root `robots.json` is the CLI's temporary registry of launchable targets. For each one the object includes these fields:
+The repo-root `robots.json` is the CLI's registry of launchable targets and their user-facing
+features. For each target, the object includes these fields:
 
 | Field                  | Description                                               |
 | ---------------------- | --------------------------------------------------------- |
 | `name`                 | User-facing target passed to `sim gazebo`                 |
+| `description`          | Summary shown by `sim gazebo --help`                      |
 | `launch_package`       | Package containing the target's launch file               |
 | `launch_file`          | Launch filename inside that package                       |
 | `description_package`  | Description package for a simple target                   |
 | `description_packages` | Description packages for a composed target such as Viator |
+| `features`             | Named bundles of CLI behavior and ROS launch arguments    |
 
-Targets that follow the `<name>_bringup`, `<name>_description`, and `<name>.launch.py` conventions only need a `name`. Targets with a different package layout specify the relevant fields explicitly.
+Targets that follow the `<name>_bringup`, `<name>_description`, and `<name>.launch.py` conventions
+only need a `name` and `description`. Targets with a different package layout specify the relevant
+fields explicitly. Features are optional.
+
+Features keep target-specific launch details out of the parser. A feature can enable the keyboard
+controller, set one or more ROS launch arguments, or do both. Adding a feature to the registry
+automatically adds it to that target's help output and makes it available as a positional name.
 
 ## Building
 
-`sim gazebo <robot_name>` (see [Running Gazebo](./gazebo.mdx)) drives colcon for you, under the hood it uses a command like this:
+`sim gazebo <target>` (see [Running Gazebo](./gazebo.mdx)) drives colcon for you, under the hood it uses a command like this:
 
 ```bash
 colcon --log-base .artifacts/log build \
@@ -143,7 +152,7 @@ colcon --log-base .artifacts/log build \
     --cmake-args -DBUILD_TESTING=OFF
 ```
 
-`--packages-up-to` builds only the requested robot's packages plus their dependencies (not every robot in the workspace), so switching robots doesn't force a full rebuild. Generated ROS files live in `.artifacts/build/`, `.artifacts/install/`, and `.artifacts/log/`. By default `sim gazebo <robot_name>` deletes these directories first - equivalent to running `sim gazebo clean` - for a clean rebuild every launch. Pass `--no-build` to skip building entirely and reuse the existing install.
+`--packages-up-to` builds only the requested robot's packages plus their dependencies (not every robot in the workspace), so switching robots doesn't force a full rebuild. Generated ROS files live in `.artifacts/build/`, `.artifacts/install/`, and `.artifacts/log/`. By default `sim gazebo <target>` deletes these directories first - equivalent to running `sim gazebo clean` - for a clean rebuild every launch. Pass `--build reuse` to skip building entirely and reuse the existing install.
 
 <Callout type="info" title="Building a single package by hand">
     ```bash
@@ -154,7 +163,7 @@ colcon --log-base .artifacts/log build \
     source .artifacts/install/setup.bash
     ```
 
-    Useful when iterating on one package without going through the CLI. Remember to source `.artifacts/install/setup.bash` afterwards - ROS 2 won't find the package otherwise. See [Dev Notes](../dev-notes#building-a-single-package) for more.
+    Useful when iterating on one package without going through the CLI. Remember to source `.artifacts/install/setup.bash` afterwards - ROS 2 won't find the package otherwise. See [Dev Notes](../dev-notes.mdx#building-a-single-package) for more.
 
 </Callout>
 
