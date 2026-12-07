@@ -11,7 +11,8 @@ This project runs [**Gazebo Harmonic**](https://gazebosim.org/docs/harmonic/inst
 - **Viator** - our complete rover model with its arm, drivebase, cameras, and GNSS
 - **Marsyard terrain** - a heightmap of the European Rover Challenge terrain, for realistic Mars-like drive and arm testing
 
-<img src="assets/screenshots/gazebo-viator.png" width="100%" alt="Gazebo Rover screenshot">
+<img src="assets/screenshots/viator.png" width="100%" alt="Gazebo Rover screenshot">
+<img src="assets/screenshots/viator-rviz.png" width="100%" alt="Gazebo RViz screenshot">
 
 ## Documentation
 
