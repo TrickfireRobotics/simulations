@@ -50,14 +50,14 @@ def _descendant_pids(pid: int) -> list[int]:
 
 
 def _robot_type(robot_name: str) -> str | None:
-    from .create.registry import load_robots_json
+    from .registry import load_robots_json
 
     entry = next((e for e in load_robots_json() if e["name"] == robot_name), None)
     return entry.get("type") if entry else None
 
 
 def _robot_entry(robot_name: str) -> dict | None:
-    from .create.registry import load_robots_json
+    from .registry import load_robots_json
 
     return next((entry for entry in load_robots_json() if entry["name"] == robot_name), None)
 

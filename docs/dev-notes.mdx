@@ -43,9 +43,9 @@ recommended workflow; pixi is a supporting option for a faster Gazebo-only loop.
         - **`_description`** contains the robot model (URDF + meshes) - things that change when the CAD changes
         - **`_bringup`** contains runtime config (launch files, controller YAML, RViz config) - things you tweak during development
 
-        This separation means `sim gazebo update` can safely replace the description without
-        touching your launch customizations. See [Architecture](./gazebo/architecture) for the
-        full package layout.
+        Keeping the model separate from runtime configuration lets the description be maintained
+        without mixing geometry changes into launch and controller code. See
+        [Architecture](./gazebo/architecture.mdx) for the full package layout.
     </Accordion>
 
 </Accordions>

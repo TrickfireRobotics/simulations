@@ -10,7 +10,6 @@ simulations/
 ├── chrono/          # Project Chrono terrain/wheel simulation
 ├── cli/             # Python CLI (the `sim` command)
 │   ├── cli.py       # Main entry point and argument parsing
-│   ├── access.py    # sim access code prompt for dashboard OnShape requests
 │   ├── drpc.py      # Discord RPC integration
 │   ├── paths.py     # Workspace path utilities
 │   ├── output.py    # Terminal output helpers (info, warn, die)
@@ -19,7 +18,7 @@ simulations/
 ├── docker/          # Dockerfile and docker-compose files
 ├── pixi.toml        # Native environment definition (ROS 2 Jazzy + Gazebo Harmonic)
 ├── assets/          # Club branding
-├── robots.json      # Robot configuration registry
+├── robots.json      # Gazebo runtime target registry
 ├── ruff.toml        # Ruff linter/formatter configuration
 └── pyproject.toml   # Python package config
 ```
@@ -69,9 +68,8 @@ Python package providing the `sim` command. Two top-level subcommands:
 
 **`sim gazebo`** - Gazebo/ROS 2 simulation:
 
-- `cli/gazebo/docker.py` - `sim gazebo docker` build and launch logic
-- `cli/gazebo/native.py` - `sim gazebo native` build and launch logic (pixi environment)
-- `cli/gazebo/create/` - `sim gazebo create` / `sim gazebo update` (OnShape → URDF pipeline)
+- `cli/gazebo/launch.py` - Gazebo build, environment, and launch orchestration
+- `cli/gazebo/registry.py` - Runtime target registry loader
 
 **`sim chrono`** - Chrono SCM terrain simulation:
 
@@ -79,7 +77,6 @@ Python package providing the `sim` command. Two top-level subcommands:
 
 **Shared:**
 
-- `cli/access.py` - sim access code prompt (asked for on every OnShape request)
 - `cli/paths.py` - Workspace path utilities
 - `cli/output.py` - Terminal output helpers (`info`, `warn`, `die`)
 

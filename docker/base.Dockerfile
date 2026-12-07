@@ -94,7 +94,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     ros-jazzy-rosbridge-suite
 
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip3 install --break-system-packages pypresence trimesh pyfqmr
+    pip3 install --break-system-packages pypresence
 
 RUN rosdep init || true
 

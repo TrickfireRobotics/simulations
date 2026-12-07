@@ -15,52 +15,12 @@ _GAZEBO_SUBCOMMANDS = frozenset({"clean", "create", "update"})
 _LAUNCH_ARG_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*:=.*")
 
 
-def _build_gazebo_parser(subparsers: argparse._SubParsersAction) -> tuple:
+def _build_gazebo_parser(subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:
     gazebo = subparsers.add_parser("gazebo", help="Gazebo + ROS2 robot simulation")
     gsubs = gazebo.add_subparsers(dest="command")
 
     gsubs.add_parser("clean", help="Delete Gazebo build artifacts")
-
-    create_p = gsubs.add_parser("create", help="Generate robot packages from an OnShape model")
-    create_p.add_argument("robot", help="Robot name (e.g., arm, gripper)")
-    create_p.add_argument(
-        "onshape_url",
-        nargs="?",
-        default=None,
-        help="Full OnShape document URL (required unless --local is set)",
-    )
-    create_p.add_argument(
-        "--raw", action="store_true", help="Download raw OnShape files only (for debugging)"
-    )
-    create_p.add_argument(
-        "--local",
-        action="store_true",
-        help="Generate packages from a local URDF instead of OnShape",
-    )
-    create_p.add_argument(
-        "--urdf", default=None, help="Path to local robot.urdf (used with --local)"
-    )
-    create_p.add_argument(
-        "--assets", default=None, help="Path to local assets/ dir (used with --local)"
-    )
-    create_p.add_argument("--output-dir", default=None)
-    create_p.add_argument(
-        "--no-reduce", action="store_true", help="Skip STL mesh triangle-count reduction"
-    )
-    create_p.add_argument(
-        "--attach-to-world",
-        dest="attach_to_world",
-        action=argparse.BooleanOptionalAction,
-        default=None,
-        help="Fix robot to world frame (arm = yes, mobile = no)",
-    )
-
-    update_p = gsubs.add_parser("update", help="Update existing robot URDF and meshes from OnShape")
-    update_p.add_argument("robot", help="Robot name (must exist in robots.json)")
-    update_p.add_argument("--output-dir", default=None)
-    update_p.add_argument("--no-reduce", action="store_true")
-
-    return gazebo, gsubs, create_p
+    return gazebo
 
 
 def _build_chrono_parser(subparsers: argparse._SubParsersAction) -> tuple:
@@ -103,7 +63,7 @@ def main() -> None:
     )
     subparsers = parser.add_subparsers(dest="sim")
 
-    gazebo_parser, _gazebo_subs, create_p = _build_gazebo_parser(subparsers)
+    gazebo_parser = _build_gazebo_parser(subparsers)
     chrono_parser, _chrono_subs = _build_chrono_parser(subparsers)
 
     args = parser.parse_args()
@@ -113,7 +73,7 @@ def main() -> None:
             if not args.command:
                 gazebo_parser.print_help()
                 return
-            _dispatch_gazebo(args, create_p)
+            _dispatch_gazebo(args)
 
         elif args.sim == "chrono":
             if not args.command:
@@ -238,62 +198,13 @@ def _dispath_chrono(args) -> None:
             print(name)
 
 
-def _dispatch_gazebo(args, create_p) -> None:
-    from .gazebo.create import (
-        PACKAGE_DIR,
-    )
-    from .gazebo.create import (
-        create as robot_create,
-    )
-    from .gazebo.create import (
-        update as robot_update,
-    )
-    from .gazebo.create.commands import cmd_local, cmd_raw
-
+def _dispatch_gazebo(args) -> None:
     if args.command == "clean":
         for path in (GAZEBO_BUILD_DIR, GAZEBO_INSTALL_DIR, GAZEBO_LOG_DIR):
             if path.exists():
                 info(f"Removing {path.relative_to(GAZEBO_WORKSPACE_DIR)}/...")
                 shutil.rmtree(path)
         info("Cleaned")
-
-    elif args.command == "create":
-        if args.raw:
-            cmd_raw(
-                argparse.Namespace(
-                    robot_name=args.robot,
-                    onshape_url=args.onshape_url,
-                    output_dir=args.output_dir or str(PACKAGE_DIR / "tests"),
-                )
-            )
-        elif args.local:
-            cmd_local(
-                argparse.Namespace(
-                    robot_name=args.robot,
-                    output_dir=args.output_dir or str(GAZEBO_WORKSPACE_DIR),
-                    urdf=args.urdf,
-                    assets=args.assets,
-                    no_reduce=args.no_reduce,
-                    attach_to_world=args.attach_to_world,
-                )
-            )
-        else:
-            if not args.onshape_url:
-                create_p.error("onshape_url is required unless --local or --raw is set")
-            robot_create(
-                args.robot,
-                args.onshape_url,
-                output_dir=args.output_dir,
-                no_reduce=args.no_reduce,
-                attach_to_world=args.attach_to_world,
-            )
-
-    elif args.command == "update":
-        robot_update(
-            args.robot,
-            output_dir=args.output_dir,
-            no_reduce=args.no_reduce,
-        )
 
 
 if __name__ == "__main__":

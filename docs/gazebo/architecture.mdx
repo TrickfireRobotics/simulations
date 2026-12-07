@@ -121,25 +121,20 @@ Its `share/` install path is added to `GZ_SIM_RESOURCE_PATH` at launch time so G
 
 ## `robots.json`
 
-The repo-root `robots.json` is the CLI's registry of available robots. For each one the object includes these fields:
+The repo-root `robots.json` is the CLI's temporary registry of launchable targets. For each one the object includes these fields:
 
-| Field                  | Description                                                        |
-| ---------------------- | ------------------------------------------------------------------ |
-| `name`                 | User-facing target passed to `sim gazebo`                          |
-| `launch_package`       | Package containing the target's launch file                        |
-| `launch_file`          | Launch filename inside that package                                |
-| `description_package`  | Description package for a simple target                            |
-| `description_packages` | Description packages for a composed target such as Viator          |
-| `url`                  | Optional OnShape assembly URL for an updateable source component   |
-| `world_base_link`      | Whether the exported component is fixed to the world               |
-| `collision_boxes`      | Generate primitive collision proxies from the component's CAD      |
-| `model_collisions`     | Let proxies contact other components in the assembled model        |
+| Field                  | Description                                               |
+| ---------------------- | --------------------------------------------------------- |
+| `name`                 | User-facing target passed to `sim gazebo`                 |
+| `launch_package`       | Package containing the target's launch file               |
+| `launch_file`          | Launch filename inside that package                       |
+| `description_package`  | Description package for a simple target                   |
+| `description_packages` | Description packages for a composed target such as Viator |
+| `type`                 | Optional launcher-specific target type                    |
 
-Simple entries are added automatically by `sim gazebo create`. Composed targets can override the package and launch fields explicitly. See [Adding a New Robot](./adding-robots.mdx).
+Targets that follow the `<name>_bringup`, `<name>_description`, and `<name>.launch.py` conventions only need a `name`. Targets with a different package layout specify the relevant fields explicitly.
 
-`collision_boxes` and `model_collisions` are opt-in update settings. When enabled, `sim gazebo update` fits one box collision proxy around each articulated rigid body and enables contacts with other components in an assembled model. Each proxy gets a non-overlapping collision mask, so generated proxies do not contact each other. The primitive proxies work with Viator's DART physics engine and Bullet collision detector for arm-to-world and arm-to-rover contacts while retaining support for the Mars heightmap.
-
-Entries without a `type` are OnShape-CAD robots (the default, implied by the presence of `url`/`world_base_link`). A `"type"` field distinguishes robots that don't go through the OnShape pipeline at all - for example the drone, which is entirely hand-authored and flown via ArduPilot SITL (see [Drone](./drone)):
+The drone's `"type"` field marks its special ArduPilot launch setup. See [Drone](./drone.mdx) for its runtime behavior:
 
 ```json
 {
@@ -152,7 +147,7 @@ Entries without a `type` are OnShape-CAD robots (the default, implied by the pre
 
 ## Building
 
-`sim gazebo <robot_name>` (see [Running Gazebo](./gazebo)) drives colcon for you, under the hood it uses a command like this:
+`sim gazebo <robot_name>` (see [Running Gazebo](./gazebo.mdx)) drives colcon for you, under the hood it uses a command like this:
 
 ```bash
 colcon --log-base .artifacts/log build \
@@ -346,7 +341,7 @@ It resolves a file path inside a ROS 2 package's share directory and exits with 
 
 <Callout type="idea" title="Writing a custom launch file">
 
-        If you need to customize a target's launch beyond what `sim gazebo create` generates, edit the launch file referenced by its `robots.json` entry. The file is standard ROS 2 launch Python - you can add nodes, change parameters, or modify the startup sequence.
+        To customize a target, edit the launch file referenced by its `robots.json` entry. The file is standard ROS 2 launch Python, so you can add nodes, change parameters, or modify the startup sequence.
 
         Common customizations:
 

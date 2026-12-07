@@ -33,10 +33,6 @@
                     "slug": "gazebo/moving-joints"
                 },
                 {
-                    "label": "Adding a New Robot",
-                    "slug": "gazebo/adding-robots"
-                },
-                {
                     "label": "Architecture",
                     "slug": "gazebo/architecture"
                 },

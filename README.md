@@ -8,7 +8,7 @@ Two complementary environments, both driven by a single Python `sim` CLI: [**Gaz
 
 ## Highlights
 
-- **Viator** - our rover and its arm, generated directly from [OnShape](https://www.onshape.com/) CAD via `sim gazebo create`
+- **Viator** - our complete rover model with its arm, drivebase, cameras, and GNSS
 - **Marsyard terrain** - a heightmap of the European Rover Challenge terrain, for realistic Mars-like drive and arm testing
 - **Deformable terrain** - wheel-soil interaction in Chrono via the [SCM model](https://api.projectchrono.org/manual_SCM.html)
 - **Drone** - simulated through [ArduPilot](https://ardupilot.org/)
@@ -23,7 +23,6 @@ Two complementary environments, both driven by a single Python `sim` CLI: [**Gaz
 - [Getting Started](https://docs.trickfirerobotics.com/simulations) - native setup, Dev Container alternative, first launch
 - [Running Gazebo](https://docs.trickfirerobotics.com/simulations/gazebo/gazebo) - `sim gazebo` CLI usage and flags
 - [Running Chrono](https://docs.trickfirerobotics.com/simulations/chrono/chrono) - `sim chrono` CLI usage
-- [Adding a New Robot](https://docs.trickfirerobotics.com/simulations/gazebo/adding-robots) - OnShape to Gazebo with `sim gazebo create`
 - [Dev Notes](https://docs.trickfirerobotics.com/simulations/dev-notes) - architecture decisions, Docker environment internals, CLI tips
 
 ## Credits

@@ -3,7 +3,7 @@ title: Drone
 description: Drone simulation using Ardupilot
 ---
 
-`sim gazebo drone` launches an S500-class quadcopter running ArduCopter SITL (simulating a Pixhawk 2.4.8) alongside Gazebo Harmonic, using the [`ardupilot_gazebo`](https://github.com/ArduPilot/ardupilot_gazebo) plugin for the physics/sensor bridge. Unlike the arm and chassis, the drone isn't generated from an OnShape model - it's flown through **QGroundControl**, not RViz or the Joint GUI. ArduPilot SITL is built from source and QGroundControl is downloaded as a prebuilt AppImage, both baked into the Docker image (see `docker/Dockerfile`), so there's no one-time setup step - `sim gazebo drone` is enough.
+`sim gazebo drone` launches an S500-class quadcopter running ArduCopter SITL (simulating a Pixhawk 2.4.8) alongside Gazebo Harmonic, using the [`ardupilot_gazebo`](https://github.com/ArduPilot/ardupilot_gazebo) plugin for the physics/sensor bridge. The drone is flown through **QGroundControl**, not RViz or the Joint GUI. ArduPilot SITL is built from source and QGroundControl is downloaded as a prebuilt AppImage, both baked into the Docker image (see `docker/Dockerfile`), so there's no one-time setup step - `sim gazebo drone` is enough.
 
 ## Running the simulation
 
