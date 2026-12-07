@@ -31,10 +31,7 @@
     {
         "name": "viator",
         "description": "Complete Viator rover simulation",
-        "description_packages": [
-            "viator_description",
-            "arm_description"
-        ],
+        "description_packages": ["viator_description", "arm_description"],
         "launch_package": "viator_sim",
         "launch_file": "viator.launch.py",
         "features": {
@@ -42,10 +39,10 @@
                 "description": "Control it through the keyboard gamepad",
                 "controller_ui": true
             },
-            "ttt": {
-                "description": "Spawn the TTT task model",
+            "astronaut": {
+                "description": "Spawn an astronaut model",
                 "launch_args": {
-                    "ttt": true
+                    "astronaut": true
                 }
             },
             "ar-tags": {
@@ -54,7 +51,7 @@
                     "ar_tags": true
                 }
             },
-            "free-camera": {
+            "freecam": {
                 "description": "Stop the Gazebo camera following the rover",
                 "launch_args": {
                     "follow_rover": false

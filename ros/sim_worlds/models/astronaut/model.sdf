@@ -1,0 +1,30 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+    <model name="astronaut">
+        <static>true</static>
+        <link name="link">
+            <!-- Bounding box of the mesh (1.38 x 0.55 x 1.85 m), origin at the base centre -->
+            <collision name="collision">
+                <pose>0 0 0.925 0 0 0</pose>
+                <geometry>
+                    <box>
+                        <size>1.38 0.55 1.85</size>
+                    </box>
+                </geometry>
+            </collision>
+
+            <!-- The mesh's own glTF node transform already converts it to Z-up, but
+           upside down (feet at the origin, head hanging below), so roll 180 deg
+           to flip it right side up. The mesh is already in metres (~1.85 m tall,
+           in line with a suited astronaut), so no scale is needed -->
+            <visual name="visual">
+                <pose>0 0 0 3.14159 0 0</pose>
+                <geometry>
+                    <mesh>
+                        <uri>model://astronaut/meshes/astronaut.glb</uri>
+                    </mesh>
+                </geometry>
+            </visual>
+        </link>
+    </model>
+</sdf>

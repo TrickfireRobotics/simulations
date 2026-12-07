@@ -142,25 +142,25 @@ def generate_launch_description():
             }
         ],
     )
-    spawn_ttt = Node(
+    spawn_astronaut = Node(
         package="ros_gz_sim",
         executable="create",
         arguments=[
             "-name",
-            "TTT",
+            "astronaut",
             "-file",
-            get_asset("sim_worlds", "models", "TTT", "model.sdf"),
+            get_asset("sim_worlds", "models", "astronaut", "model.sdf"),
             "-x",
             "0",
             "-y",
             "-3.0",
             "-z",
-            "0.1",
+            "0.5",
             "-Y",
-            str(math.pi / 2),
+            str(math.pi),
         ],
         output="screen",
-        condition=IfCondition(LaunchConfiguration("ttt")),
+        condition=IfCondition(LaunchConfiguration("astronaut")),
     )
     spawn_ar_tags = [
         Node(
@@ -226,9 +226,9 @@ def generate_launch_description():
                 description="Simulated ZED point cloud resolution: COMPACT or REDUCED.",
             ),
             DeclareLaunchArgument(
-                "ttt",
+                "astronaut",
                 default_value="false",
-                description="Spawn the TTT task model ahead of Viator.",
+                description="Spawn an astronaut model",
             ),
             DeclareLaunchArgument(
                 "ar_tags",
@@ -252,7 +252,7 @@ def generate_launch_description():
                 combined_gui=sys.platform != "darwin",
             ),
             OpaqueFunction(function=robot_actions, args=[controller_config, urdf_file]),
-            TimerAction(period=5.0, actions=[spawn_ttt]),
+            TimerAction(period=5.0, actions=[spawn_astronaut]),
             clock_bridge_node(),
             rviz_node(rviz_config),
             joint_gui_node(urdf_file),

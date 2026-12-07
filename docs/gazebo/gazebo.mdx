@@ -21,23 +21,21 @@ The registry exposes three simulation targets:
 | `viator_chassis` | Chassis and drivebase mechanical testing    |
 | `arm`            | Standalone arm and joint mechanical testing |
 
-Each target has a short list of named features. Features can be combined without remembering a
-separate flag for each launch argument. This starts the keyboard controller and TTT model:
+Each target has a short list of named features. Features can be combined without remembering a separate flag for each launch argument. This starts the keyboard controller and the astronaut model model:
 
 ```bash
-sim viator keyboard ttt
+sim viator keyboard astronaut
 ```
 
-Run `sim <target> --help` to see only the features valid for that target. The complete
-Viator target currently provides `keyboard`, `ttt`, `ar-tags`, `free-camera`, and `joints`.
+Run `sim <target> --help` to see only the features valid for that target. The complete Viator target currently provides `keyboard`, `astronaut`, `ar-tags`, `freecam`, and `joints`.
 
 Build behavior uses one option:
 
-| Option                  | Behavior                                         |
-| ----------------------- | ------------------------------------------------ |
-| `--build fresh`         | Clean, build, and launch. This is the default.   |
-| `--build reuse`         | Reuse the existing build and launch immediately. |
-| `--build only`          | Build without launching.                         |
+| Option          | Behavior                                         |
+| --------------- | ------------------------------------------------ |
+| `--build fresh` | Clean, build, and launch. This is the default.   |
+| `--build reuse` | Reuse the existing build and launch immediately. |
+| `--build only`  | Build without launching.                         |
 
 For uncommon ROS launch settings, use the repeatable `--set` option:
 
@@ -51,26 +49,19 @@ sim viator --set zed_frame_rate=30 --set rviz=false
 sim viator keyboard
 ```
 
-Opens a small window that, while focused, turns your keyboard into a virtual Xbox 360 gamepad
-using Linux's `uinput`. It spoofs a real pad's vendor/product ID and raw axis/button layout, so
-anything that reads a gamepad the normal way - like mission-control's browser Gamepad API - sees
-it as a connected controller rather than requiring the real hardware. The window includes a live
-visualizer of the sticks, triggers and buttons so you can confirm input is flowing before touching
-mission-control. Losing window focus immediately releases all input, so it won't leave the rover
-driving if you click away.
+Opens a small window that, while focused, turns your keyboard into a virtual Xbox 360 gamepad using Linux's `uinput`. It spoofs a real pad's vendor/product ID and raw axis/button layout, so anything that reads a gamepad the normal way - like mission-control's browser Gamepad API - sees it as a connected controller rather than requiring the real hardware. The window includes a live visualizer of the sticks, triggers and buttons so you can confirm input is flowing before touching mission-control. Losing window focus immediately releases all input, so it won't leave the rover driving if you click away.
 
-| Keys         | Virtual pad input       | What mission-control does with it     |
-| ------------ | ----------------------- | ------------------------------------- |
-| `A` / `D`    | left stick horizontal   | baseplate left / right in arm mode    |
-| `W` / `S`    | left stick vertical     | left wheels / shoulder up / down      |
-| left / right | right stick horizontal  | wrist left / right in arm mode        |
-| up / down    | right stick vertical    | right wheels / elbow up / down        |
-| `Z` / `C`    | left / right trigger    | wrist down / up                       |
-| `Q` / `E`    | left / right bumper     | claw close / open                     |
-| `Space`      | Y                       | double-tap to swap drivebase/arm mode |
+| Keys         | Virtual pad input      | What mission-control does with it     |
+| ------------ | ---------------------- | ------------------------------------- |
+| `A` / `D`    | left stick horizontal  | baseplate left / right in arm mode    |
+| `W` / `S`    | left stick vertical    | left wheels / shoulder up / down      |
+| left / right | right stick horizontal | wrist left / right in arm mode        |
+| up / down    | right stick vertical   | right wheels / elbow up / down        |
+| `Z` / `C`    | left / right trigger   | wrist down / up                       |
+| `Q` / `E`    | left / right bumper    | claw close / open                     |
+| `Space`      | Y                      | double-tap to swap drivebase/arm mode |
 
-This needs `/dev/uinput`, which the Dev Container bind-mounts from the host alongside
-`/dev/input` - see [Docker setup](../setup/docker.mdx) if it's missing or inaccessible.
+This needs `/dev/uinput`, which the Dev Container bind-mounts from the host alongside `/dev/input` - see [Docker setup](../setup/docker.mdx) if it's missing or inaccessible.
 
 ## Cleaning the workspace
 
