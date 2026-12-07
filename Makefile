@@ -1,4 +1,4 @@
-.PHONY: hooks format attach container health
+.PHONY: hooks format attach container health bridge
 
 # extra flags for ./scripts/container.sh, e.g. `make container ARGS=-n`
 ARGS ?=
@@ -19,3 +19,8 @@ attach:
 
 health:
 	./.devcontainer/health-check.sh --both
+
+# sim-bridge.sh reports the bridge's state in its exit code (see its header), which
+# make would otherwise call a failed target. Real failures (< 10) still surface.
+bridge:
+	@./.devcontainer/sim-bridge.sh $(ARGS) || [ $$? -ge 10 ]

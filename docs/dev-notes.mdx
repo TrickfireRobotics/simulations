@@ -55,6 +55,7 @@ smaller `chrono/Dockerfile` layers development tools over that dependency image.
 | VNC / DISPLAY | Headless X stack: Xorg/Xvfb, Openbox, x11vnc, noVNC                      |
 | VirtualGL     | GL proxying for remote (XQuartz/VcXsrv) displays                         |
 | DEV TOOLING   | SSH server, ruff, pre-commit, shfmt, clangd                              |
+| ZENOH BRIDGE  | `zenoh-bridge-ros2dds`, the sim side of the trickfire-urc link           |
 
 <Callout type="idea" title="Build parallelism">
     `chrono/dependencies.Dockerfile` accepts a `BUILD_JOBS` build argument for its C++ builds and
@@ -106,6 +107,40 @@ When falling back to VNC, the backend depends on available hardware:
 - Xorg with the NVIDIA driver on desktop GPUs
 - `vkms` for a virtual DRI3-capable display when no GPU is present
 - Xvfb + EGL on Jetson/Tegra (no `/dev/dri`)
+
+### Start hooks
+
+Two scripts run after the container is up, both as `postStartCommand` (and both from
+`scripts/container.sh` when you start it that way instead of VS Code). Neither is allowed to fail
+the container start:
+
+| Hook                           | What it does                                                            |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| `.devcontainer/x_server.sh`    | Picks the display path, see above                                        |
+| `.devcontainer/sim-bridge.sh`  | Starts the zenoh bridge to trickfire-urc, see [Connecting to trickfire-urc](./connecting-to-trickfire-urc.mdx) |
+
+Both report what they picked rather than failing silently, and `sim-bridge.sh` returns the
+bridge's state in its exit code so `scripts/container.sh`, `make health` and the launch preflight
+can all read it without parsing text.
+
+### Launch preflight
+
+`sim gazebo` prints a preflight table just before handing over to `ros2 launch`, and copies it
+into the launch log. The display check still hard-fails early (there's no point building for ten
+minutes to then find no display), but everything optional - the urc bridge, Discord presence, the
+controller GUI - is reported there instead of being silently absent or noisily fatal:
+
+```text
+preflight
+  ok    display      direct passthrough (:0)
+  ok    build        colcon, up to viator_bringup
+  skip  controller   not requested, -c turns it on
+  ok    urc bridge   connected to tcp/host.docker.internal:7447 (pid 412, log /tmp/sim-bridge.log)
+  ok    discord rpc  presence set for viator
+```
+
+Rows come from `cli/preflight.py`; each is `ok`, `warn`, `skip` or `fail`. Add one by appending a
+`preflight.Check` in `_run_preflight` in `cli/gazebo/launch.py`.
 
 ### Container user
 

@@ -615,6 +615,30 @@ check_vnc() {
 }
 
 # ---------------------------------------------------------------------------- #
+#                                  urc bridge                                  #
+# ---------------------------------------------------------------------------- #
+
+check_bridge() {
+    section "trickfire-urc bridge"
+    local bridge="$script_dir/sim-bridge.sh"
+    if [ ! -x "$bridge" ]; then
+        skip "$bridge not found"
+        return
+    fi
+
+    # exit codes are documented in sim-bridge.sh; never let it start anything from here
+    local detail code=0
+    detail="$("$bridge" status 2>&1 </dev/null)" || code=$?
+    case "$code" in
+    0) ok "$detail" ;;
+    10 | 11) warn "$detail" ;;
+    12) skip "$detail" ;;
+    *) warn "sim-bridge.sh status exited $code: $detail" ;;
+    esac
+    note "log         ${SIM_BRIDGE_LOG:-/tmp/sim-bridge.log}"
+}
+
+# ---------------------------------------------------------------------------- #
 #                                   summary                                    #
 # ---------------------------------------------------------------------------- #
 
@@ -654,6 +678,7 @@ run_all() {
     check_rendering
     check_virtualgl
     check_vnc
+    check_bridge
     check_summary
 }
 

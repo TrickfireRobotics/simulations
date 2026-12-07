@@ -177,6 +177,11 @@ the 3D X server" means run `bash .devcontainer/x_server.sh`.
 
 Once the display works, head to [Running Gazebo](../gazebo/gazebo.mdx) to launch your first sim.
 
+Container start also brings up the ROS 2 bridge to trickfire-urc (`.devcontainer/sim-bridge.sh`),
+so the rover codebase can see the sim's topics with nothing to start by hand. Every launch prints
+a preflight table saying whether it connected, along with the display, build and Discord presence
+- see [Connecting to trickfire-urc](../connecting-to-trickfire-urc.mdx).
+
 ---
 
 # NVIDIA Acceleration

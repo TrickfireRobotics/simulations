@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build, start and attach to the simulations dev container.
 #
-#   ./scripts/container.sh           # build, start, set up the display, attach
+#   ./scripts/container.sh           # build, start, set up display + bridge, attach
 #   ./scripts/container.sh -a        # attach to the already running container
 #   ./scripts/container.sh -n        # rebuild the image without the build cache
 #   ./scripts/container.sh -c        # force recreate the container
@@ -18,6 +18,7 @@ readonly env_file="docker/.env"
 readonly env_defaults="docker/.env.defaults"
 readonly host_env=".devcontainer/host-env.sh"
 readonly x_server="/home/trickfire/simulations/.devcontainer/x_server.sh"
+readonly sim_bridge="/home/trickfire/simulations/.devcontainer/sim-bridge.sh"
 
 attach_only=false
 no_cache=false
@@ -127,6 +128,20 @@ setup_display() {
     fi
 }
 
+# non-fatal: the sim is useful on its own, the bridge only matters when trickfire-urc
+# is running too. exit codes are documented in .devcontainer/sim-bridge.sh
+start_bridge() {
+    log "Starting the trickfire-urc bridge"
+    local detail code=0
+    detail="$(docker exec "$container" "$sim_bridge" start 2>&1)" || code=$?
+    case "$code" in
+    0) ok "Bridge: $detail" ;;
+    12) log "Bridge: $detail" ;;
+    10 | 11) warn "Bridge: $detail" ;;
+    *) warn "Bridge: ${detail:-could not be started, see /tmp/sim-bridge.log in the container}" ;;
+    esac
+}
+
 attach() {
     local shell="$shell_override"
     if [ -n "$shell" ]; then
@@ -161,6 +176,7 @@ main() {
         build_image
         start_container
         setup_display
+        start_bridge
     fi
 
     attach

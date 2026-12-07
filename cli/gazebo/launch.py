@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import re
 import shlex
 import shutil
 import signal
@@ -12,7 +11,8 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from ..output import die, info, warn
+from .. import preflight
+from ..output import die, info, strip_ansi, warn
 from ..paths import (
     GAZEBO_BUILD_DIR,
     GAZEBO_INSTALL_DIR,
@@ -20,8 +20,6 @@ from ..paths import (
     REPO_DIR,
     WORKSPACE_DIR,
 )
-
-_ANSI_RE = re.compile(r"\x1B\[[0-9;]*[mK]")
 
 
 def _descendant_pids(pid: int) -> list[int]:
@@ -55,10 +53,6 @@ def _robot_entry(robot_name: str) -> dict | None:
 
 def in_pixi() -> bool:
     return bool(os.environ.get("PIXI_PROJECT_ROOT") or os.environ.get("CONDA_PREFIX"))
-
-
-def _strip_ansi(text: str) -> str:
-    return _ANSI_RE.sub("", text)
 
 
 def _validate_robot_layout(robot_name: str) -> tuple[str, list[str], str]:
@@ -132,7 +126,7 @@ def _run_logged_command(
             assert process.stdout is not None
             for line in process.stdout:
                 print(line, end="")
-                log_file.write(_strip_ansi(line))
+                log_file.write(strip_ansi(line))
                 log_file.flush()
         except KeyboardInterrupt:
             # kill children as well
@@ -307,10 +301,50 @@ def _print_launch_banner(
 
     divider = "-" * 64
     label_width = max(len(label) for label, _ in rows) + 1
-    print(divider)
-    for label, value in rows:
-        print(f"{label + ':':<{label_width}} {value}")
-    print(divider)
+    lines = [divider, *(f"{label + ':':<{label_width}} {value}" for label, value in rows), divider]
+    for line in lines:
+        print(line)
+
+    try:
+        with log_path.open("a", encoding="utf-8") as log_file:
+            log_file.write("\n".join(lines) + "\n")
+    except OSError:
+        pass  # the log is a convenience, losing it must not stop a launch
+
+
+def _run_preflight(
+    *,
+    env: dict[str, str],
+    render_prefix: list[str],
+    built: bool,
+    launch_pkg: str,
+    controller_gui: bool,
+    log_path: Path,
+) -> None:
+    """Report what came up before handing over to ros2 launch.
+
+    Only the display had to work to get this far; the rest is optional, so this is the
+    one place that says out loud which of them actually made it.
+    """
+    checks = [
+        preflight.Check("display", preflight.OK, _describe_display(env, render_prefix)),
+        preflight.Check(
+            "build",
+            preflight.OK,
+            f"colcon, up to {launch_pkg}"
+            if built
+            else f"reused {GAZEBO_INSTALL_DIR.relative_to(REPO_DIR)} (--no-build)",
+        ),
+    ]
+    checks.append(
+        preflight.Check("controller", preflight.OK, "keyboard -> virtual gamepad via /dev/uinput")
+        if controller_gui
+        else preflight.Check("controller", preflight.SKIP, "not requested, -c turns it on")
+    )
+    checks.append(preflight.bridge_check())
+    checks.append(preflight.discord_check(timeout=1.0))
+
+    preflight.report(checks, log_path=log_path)
 
 
 def _configure_rendering(env: dict[str, str]) -> list[str]:
@@ -432,6 +466,15 @@ def build_and_launch(
     if not launch:
         info("Build-only requested; skipping launch")
         return
+
+    _run_preflight(
+        env=env,
+        render_prefix=render_prefix,
+        built=build,
+        launch_pkg=launch_pkg,
+        controller_gui=controller_gui,
+        log_path=log_path,
+    )
 
     info("Sourcing ROS2 environment and launching simulation...")
     ros_launch_args = ["gui:=true"]
