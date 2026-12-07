@@ -10,7 +10,7 @@ services:
                 NOVNC_PORT: "${NOVNC_PORT:?NOVNC_PORT must be set, see docker/.env}"
                 ROSBRIDGE_PORT: "${ROSBRIDGE_PORT:?ROSBRIDGE_PORT must be set, see docker/.env}"
                 USER_UID: "${UID:-1000}"
-                VSG_CHRONO_TAG: "${VSG_CHRONO_TAG:-latest}"
+                ZENOH_BRIDGE_VERSION: "${ZENOH_BRIDGE_VERSION:-1.10.1}"
         image: simulations:latest
         container_name: simulations
         user: trickfire
@@ -40,6 +40,13 @@ services:
             NVIDIA_VISIBLE_DEVICES: "${NVIDIA_VISIBLE_DEVICES:-}"
             NVIDIA_DRIVER_CAPABILITIES: "${NVIDIA_DRIVER_CAPABILITIES:-}"
             __EGL_VENDOR_LIBRARY_FILENAMES: "${__EGL_VENDOR_LIBRARY_FILENAMES:-}"
+
+            # trickfire-urc bridge, see .devcontainer/sim-bridge.sh
+            ROS_DOMAIN_ID: "${ROS_DOMAIN_ID:-0}"
+            SIM_BRIDGE: "${SIM_BRIDGE:-1}"
+            URC_HOST: "${URC_HOST:-}"
+            URC_BRIDGE_PORT: "${URC_BRIDGE_PORT:-7447}"
+            ZENOH_ENDPOINT: "${ZENOH_ENDPOINT:-}"
 
         volumes:
             - ..:/home/trickfire/simulations
@@ -76,6 +83,11 @@ services:
                   create_host_path: true
 
         working_dir: /home/trickfire/simulations
+
+        # trickfire-urc's devcontainer runs on host networking, so its zenoh router is
+        # on the host rather than on a container name we could resolve
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
 
         ports:
             - "${VNC_PORT}:${VNC_PORT}"

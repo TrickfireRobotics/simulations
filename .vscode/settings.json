@@ -20,10 +20,6 @@
             "source.organizeImports.ruff": "explicit"
         }
     },
-    "[cpp]": {
-        "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
-        "editor.formatOnSave": true
-    },
     "[shellscript]": {
         "editor.defaultFormatter": "mkhl.shfmt",
         "editor.formatOnSave": true,
@@ -46,7 +42,7 @@
     "json.format.keepLines": true,
     "json.format.enable": true,
 
-    // To prevent vscode creating 20 random forwarded ports
+    // to prevent vscode creating 20 random forwarded ports
     "remote.autoForwardPorts": false,
     "editor.rulers": [100],
     "files.associations": {
@@ -65,15 +61,13 @@
         ".cache/": true
     },
 
-    "clangd.arguments": ["--clang-tidy", "--header-insertion=never"],
-
     "python.terminal.activateEnvironment": false,
     "python.languageServer": "Default",
     "python.defaultInterpreterPath": "${workspaceFolder}/.pixi/envs/default/bin/python",
     "python.autoComplete.extraPaths": ["/opt/ros/jazzy/lib/python3.12/site-packages"],
     "python.analysis.extraPaths": [
         "/opt/ros/jazzy/lib/python3.12/site-packages",
-        "${workspaceFolder}/gazebo/sim_common"
+        "${workspaceFolder}/ros/sim_common"
     ],
     "ROS2.distro": "jazzy",
     "cmake.ignoreCMakeListsMissing": true

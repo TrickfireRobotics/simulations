@@ -74,7 +74,7 @@ start_vgl_3d_server() {
     local vgl_pid=$!
     disown "$vgl_pid" 2>/dev/null || true
 
-    # Xvfb takes a moment to start listening; without this the first `sim gazebo` after a
+    # Xvfb takes a moment to start listening; without this the first `sim <target>` after a
     # container start could race it and silently fall back to unaccelerated rendering.
     local i
     for i in $(seq 1 20); do

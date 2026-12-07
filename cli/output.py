@@ -1,7 +1,10 @@
 import os
+import re
 import sys
 from collections.abc import Callable
 from typing import NoReturn
+
+_ANSI_RE = re.compile(r"\x1B\[[0-9;]*[mK]")
 
 try:
     _is_tty = os.isatty(sys.stdout.fileno())
@@ -19,6 +22,16 @@ if _is_tty:
 else:
     _B = _G = _Y = _R = _P = _D = _X = ""
     _TTY = False
+
+
+def strip_ansi(text: str) -> str:
+    return _ANSI_RE.sub("", text)
+
+
+def status_line(state: str, name: str, detail: str, *, width: int = 12) -> str:
+    """One row of the launch preflight table, see cli/preflight.py"""
+    color = {"ok": _G, "warn": _Y, "skip": _D, "fail": _R}.get(state, "")
+    return f"  {color}{state:<4}{_X}  {name:<{width}}  {_D}{detail}{_X}"
 
 
 def info(msg: str) -> None:

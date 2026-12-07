@@ -1,32 +1,68 @@
 [
     {
         "name": "arm",
-        "url": "https://trickfire.onshape.com/documents/9b05a4dfb79241a5b295b397/w/d00f3086da43b93d9c689413/e/f5729953e1df72ab5053d822",
-        "world_base_link": true,
-        "collision_boxes": true,
-        "model_collisions": true
+        "description": "Standalone arm simulation",
+        "features": {
+            "keyboard": {
+                "description": "Control it through the keyboard gamepad",
+                "controller_ui": true
+            },
+            "joints": {
+                "description": "Open the arm joint control window",
+                "launch_args": {
+                    "joint_gui": true
+                }
+            }
+        }
     },
     {
         "name": "viator_chassis",
-        "url": "https://trickfire.onshape.com/documents/ed123a6f097bc45396474e8a/w/066b2b66a8ca1ed718e3afc6/e/b57340df13df5712df6f9070",
-        "world_base_link": false,
-        "source_name": "chassis",
+        "description": "Viator chassis and drivebase simulation",
         "description_package": "viator_description",
-        "description_file": "viator_chassis.urdf.xacro",
         "launch_package": "viator_sim",
-        "launch_file": "viator_chassis.launch.py"
-    },
-    {
-        "name": "drone",
-        "type": "ardupilot"
+        "launch_file": "viator_chassis.launch.py",
+        "features": {
+            "keyboard": {
+                "description": "Drive it through the keyboard gamepad",
+                "controller_ui": true
+            }
+        }
     },
     {
         "name": "viator",
-        "description_packages": [
-            "viator_description",
-            "arm_description"
-        ],
+        "description": "Complete Viator rover simulation",
+        "description_packages": ["viator_description", "arm_description"],
         "launch_package": "viator_sim",
-        "launch_file": "viator.launch.py"
+        "launch_file": "viator.launch.py",
+        "features": {
+            "keyboard": {
+                "description": "Control it through the keyboard gamepad",
+                "controller_ui": true
+            },
+            "astronaut": {
+                "description": "Spawn an astronaut model",
+                "launch_args": {
+                    "astronaut": true
+                }
+            },
+            "ar-tags": {
+                "description": "Spawn three ArUco test tags",
+                "launch_args": {
+                    "ar_tags": true
+                }
+            },
+            "freecam": {
+                "description": "Stop the Gazebo camera following the rover",
+                "launch_args": {
+                    "follow_rover": false
+                }
+            },
+            "joints": {
+                "description": "Open the arm joint control window",
+                "launch_args": {
+                    "joint_gui": true
+                }
+            }
+        }
     }
 ]

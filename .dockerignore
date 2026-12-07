@@ -1,7 +1,1 @@
-# ROS build
-gazebo/build/
-gazebo/install/
-gazebo/log/
-
-# Website
-.trickfire-website/
+ros/.artifacts

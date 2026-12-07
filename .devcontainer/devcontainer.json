@@ -10,7 +10,7 @@
     },
     "initializeCommand": "bash .devcontainer/host-env.sh || true",
     "postCreateCommand": "pip3 install --break-system-packages -e .", // install the sim cli
-    "postStartCommand": "bash ./.devcontainer/x_server.sh || true",
+    "postStartCommand": "bash ./.devcontainer/x_server.sh || true; bash ./.devcontainer/sim-bridge.sh start || true",
 
     "customizations": {
         "vscode": {

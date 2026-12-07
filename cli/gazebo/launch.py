@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import re
 import shlex
 import shutil
 import signal
@@ -12,18 +11,15 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from .. import paths
-from ..output import die, info, warn
+from .. import preflight
+from ..output import die, info, strip_ansi, warn
 from ..paths import (
     GAZEBO_BUILD_DIR,
-    GAZEBO_DRONE_ARTIFACTS_DIR,
     GAZEBO_INSTALL_DIR,
     GAZEBO_LOG_DIR,
     REPO_DIR,
     WORKSPACE_DIR,
 )
-
-_ANSI_RE = re.compile(r"\x1B\[[0-9;]*[mK]")
 
 
 def _descendant_pids(pid: int) -> list[int]:
@@ -49,47 +45,14 @@ def _descendant_pids(pid: int) -> list[int]:
     return pids
 
 
-def _robot_type(robot_name: str) -> str | None:
-    from .create.registry import load_robots_json
-
-    entry = next((e for e in load_robots_json() if e["name"] == robot_name), None)
-    return entry.get("type") if entry else None
-
-
 def _robot_entry(robot_name: str) -> dict | None:
-    from .create.registry import load_robots_json
+    from .registry import load_robots_json
 
     return next((entry for entry in load_robots_json() if entry["name"] == robot_name), None)
 
 
-def _configure_ardupilot_env(robot_type: str | None, env: dict[str, str]) -> None:
-    """Point Gazebo at the plugin/models built into the Docker image"""
-    if robot_type != "ardupilot":
-        return
-
-    if not paths.ARDUCOPTER_BIN.is_file() or not paths.ARDUPILOT_GAZEBO_PLUGIN.is_file():
-        die("ArduPilot SITL + ardupilot_gazebo plugin are missing!")
-
-    for var, plugin_paths in (
-        (
-            "GZ_SIM_RESOURCE_PATH",
-            [paths.ARDUPILOT_GAZEBO_DIR / "models", paths.ARDUPILOT_GAZEBO_DIR / "worlds"],
-        ),
-        ("GZ_SIM_SYSTEM_PLUGIN_PATH", [paths.ARDUPILOT_GAZEBO_BUILD_DIR]),
-    ):
-        existing = [p for p in env.get(var, "").split(":") if p]
-        additions = [str(p) for p in plugin_paths if str(p) not in existing]
-        env[var] = ":".join(additions + existing)
-
-    env["ARDUCOPTER_BIN"] = str(paths.ARDUCOPTER_BIN)
-
-
 def in_pixi() -> bool:
     return bool(os.environ.get("PIXI_PROJECT_ROOT") or os.environ.get("CONDA_PREFIX"))
-
-
-def _strip_ansi(text: str) -> str:
-    return _ANSI_RE.sub("", text)
 
 
 def _validate_robot_layout(robot_name: str) -> tuple[str, list[str], str]:
@@ -163,7 +126,7 @@ def _run_logged_command(
             assert process.stdout is not None
             for line in process.stdout:
                 print(line, end="")
-                log_file.write(_strip_ansi(line))
+                log_file.write(strip_ansi(line))
                 log_file.flush()
         except KeyboardInterrupt:
             # kill children as well
@@ -322,16 +285,14 @@ def _describe_display(env: dict[str, str], render_prefix: list[str]) -> str:
 def _print_launch_banner(
     *,
     robot_name: str,
-    robot_type: str | None,
     env: dict[str, str],
     render_prefix: list[str],
     log_path: Path,
     controller_gui: bool = False,
 ) -> None:
-    simulator = "gazebo + ArduPilot SITL" if robot_type == "ardupilot" else "gazebo"
     rows = [
         ("Robot", robot_name),
-        ("Simulator", simulator),
+        ("Simulator", "gazebo"),
         ("Display", _describe_display(env, render_prefix)),
         ("Log", str(log_path)),
     ]
@@ -340,10 +301,50 @@ def _print_launch_banner(
 
     divider = "-" * 64
     label_width = max(len(label) for label, _ in rows) + 1
-    print(divider)
-    for label, value in rows:
-        print(f"{label + ':':<{label_width}} {value}")
-    print(divider)
+    lines = [divider, *(f"{label + ':':<{label_width}} {value}" for label, value in rows), divider]
+    for line in lines:
+        print(line)
+
+    try:
+        with log_path.open("a", encoding="utf-8") as log_file:
+            log_file.write("\n".join(lines) + "\n")
+    except OSError:
+        pass  # the log is a convenience, losing it must not stop a launch
+
+
+def _run_preflight(
+    *,
+    env: dict[str, str],
+    render_prefix: list[str],
+    built: bool,
+    launch_pkg: str,
+    controller_gui: bool,
+    log_path: Path,
+) -> None:
+    """Report what came up before handing over to ros2 launch.
+
+    Only the display had to work to get this far; the rest is optional, so this is the
+    one place that says out loud which of them actually made it.
+    """
+    checks = [
+        preflight.Check("display", preflight.OK, _describe_display(env, render_prefix)),
+        preflight.Check(
+            "build",
+            preflight.OK,
+            f"colcon, up to {launch_pkg}"
+            if built
+            else f"reused {GAZEBO_INSTALL_DIR.relative_to(REPO_DIR)} (--no-build)",
+        ),
+    ]
+    checks.append(
+        preflight.Check("controller", preflight.OK, "keyboard -> virtual gamepad via /dev/uinput")
+        if controller_gui
+        else preflight.Check("controller", preflight.SKIP, "not requested, -c turns it on")
+    )
+    checks.append(preflight.bridge_check())
+    checks.append(preflight.discord_check(timeout=1.0))
+
+    preflight.report(checks, log_path=log_path)
 
 
 def _configure_rendering(env: dict[str, str]) -> list[str]:
@@ -388,13 +389,12 @@ def build_and_launch(
     *,
     build_only: bool = False,
     no_build: bool = False,
-    local_qgc: bool = False,
     controller_gui: bool = False,
     launch_args: list[str] | None = None,
 ) -> None:
     """Build the ROS 2 workspace and launch a robot simulation."""
     if build_only and no_build:
-        die("Use either --build-only or --no-build, not both")
+        die("Build mode cannot be both 'only' and 'reuse'")
 
     if in_pixi():
         _setup_pixi_env()
@@ -406,12 +406,9 @@ def build_and_launch(
 
     build = not no_build
     launch = not build_only
-    robot_type = _robot_type(robot_name)
     env = os.environ.copy()
     env["ROS_LOG_DIR"] = str(GAZEBO_LOG_DIR / "ros")
-    env["TF_GAZEBO_DRONE_ARTIFACTS_DIR"] = str(GAZEBO_DRONE_ARTIFACTS_DIR)
     render_prefix = _configure_rendering(env)
-    _configure_ardupilot_env(robot_type, env)
     launch_pkg, description_packages, launch_file_name = _validate_robot_layout(robot_name)
 
     if build:
@@ -423,13 +420,10 @@ def build_and_launch(
     log_dir = GAZEBO_LOG_DIR
     log_dir.mkdir(parents=True, exist_ok=True)
     (log_dir / "ros").mkdir(exist_ok=True)
-    if robot_type == "ardupilot":
-        GAZEBO_DRONE_ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"{robot_name}-gazebo-{datetime.now():%Y-%m-%d_%H-%M}.log"  # noqa: DTZ005
 
     _print_launch_banner(
         robot_name=robot_name,
-        robot_type=robot_type,
         env=env,
         render_prefix=render_prefix,
         log_path=log_path,
@@ -466,17 +460,24 @@ def build_and_launch(
 
     if not setup_bash.is_file():
         die(
-            "Missing gazebo/.artifacts/install/setup.bash - run without --no-build once to generate it"
+            "Missing ros/.artifacts/install/setup.bash - rerun with --build fresh to generate it"
         )
 
     if not launch:
         info("Build-only requested; skipping launch")
         return
 
+    _run_preflight(
+        env=env,
+        render_prefix=render_prefix,
+        built=build,
+        launch_pkg=launch_pkg,
+        controller_gui=controller_gui,
+        log_path=log_path,
+    )
+
     info("Sourcing ROS2 environment and launching simulation...")
     ros_launch_args = ["gui:=true"]
-    if robot_type == "ardupilot" and local_qgc:
-        ros_launch_args.append("qgc:=false")
     ros_launch_args += launch_args or []
     quoted_launch_args = " ".join(shlex.quote(arg) for arg in ros_launch_args)
     # started with `&` before `exec` replaces this shell's own pid with ros2 launch, so it

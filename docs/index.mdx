@@ -3,7 +3,7 @@ title: Simulations
 description: Simulation systems for TrickFire Robotics
 ---
 
-This repository contains robot simulations for TrickFire Robotics. It provides two complementary environments: [**Gazebo Harmonic**](https://gazebosim.org/docs/harmonic/install/) (with [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/index.html)) for simulating robot subsystems and joint control, and [**Project Chrono**](https://projectchrono.org/) for high-fidelity terrain and wheel-soil physics. Both are driven by a unified Python `sim` CLI that handles building and launching.
+This repository provides [**Gazebo Harmonic**](https://gazebosim.org/docs/harmonic/install/) with [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/index.html) for robot subsystems and joint control.
 
 ## Clone the repository
 
@@ -14,7 +14,7 @@ cd simulations
 
 ## Choose your workflow
 
-| Environment                                  | Platforms          | Notes                               | Requirements                                                                 |
-| -------------------------------------------- | ------------------ | ----------------------------------- | ---------------------------------------------------------------------------- |
-| [Docker & Devcontainers](./setup/docker.mdx) | Any OS with Docker | Slower first build; Gazebo + Chrono | [Docker](https://www.docker.com/) & [Devcontainers](https://containers.dev/) |
-| [Pixi Native](./setup/pixi.mdx)              | Linux, macOS, WSL2 | Fastest; Gazebo only, no Chrono     | [pixi](https://pixi.prefix.dev/latest/)                                      |
+| Workflow | Platforms | Requirements |
+| --- | --- | --- |
+| [Docker & Dev Containers](./setup/docker.mdx) | Any OS with Docker | [Docker](https://www.docker.com/) and [Dev Containers](https://containers.dev/) |
+| [Pixi Native](./setup/pixi.mdx) | Linux, macOS, WSL2 | [pixi](https://pixi.prefix.dev/latest/) |

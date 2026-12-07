@@ -5,12 +5,9 @@ description: Run the simulation natively using pixi.
 
 The native workflow installs ROS 2 Jazzy and Gazebo Harmonic into a self-contained environment inside the repository using [pixi](https://pixi.sh), not requiring Docker and using your system directly without another layer, producing better performance.
 
-<Callout type="warning" title="Limitation">
+<Callout type="warning" title="Platform support">
 
-    1. This way of running the project does not support the Chrono sim, **only Gazebo**. See
-    [Docker](../../setup/docker).
-
-    2. Only the following platforms are supported:
+    Pixi supports:
         - **Linux** (x86_64, ARM64)
         - **MacOS** (Intel, Silicon)
         - **WSL2**
@@ -40,9 +37,9 @@ This downloads ~3-5 GB on first run, and takes a while. Subsequent runs are inst
 You can now launch the sim. It is the same as you would [normally would](../gazebo/gazebo) but all the commands are always prefixed by `pixi run` to use the pixi environment like so:
 
 ```bash
-pixi run sim gazebo <robot_name>
+pixi run sim <target>
 ```
 
 <Callout type="warning" title="Note">
-    Do not use `pixi shell` as your regular working shell. It modifies library paths in a way that can break system tools like `git`. Use `pixi run <command>` instead. For example: `pixi run sim gazebo native arm`.
+    Do not use `pixi shell` as your regular working shell. It modifies library paths in a way that can break system tools like `git`. Use `pixi run <command>` instead. For example: `pixi run sim arm`.
 </Callout>

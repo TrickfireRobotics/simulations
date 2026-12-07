@@ -5,31 +5,9 @@ description: Internal notes, tips, and architectural decisions for contributors.
 
 ## Architecture decisions
 
-### Docker vs. pixi
-
-Both workflows produce the same ROS 2 Jazzy + Gazebo Harmonic environment. Docker is the primary,
-recommended workflow; pixi is a supporting option for a faster Gazebo-only loop.
-
-<Tabs items={["Docker (primary)", "pixi (native, supporting)"]}>
-    <Tab value="Docker (primary)">
-        ROS 2 + Gazebo + Chrono are notoriously painful to install and keep in sync natively,
-        especially across different OS versions. The Dev Container pins every dependency (ROS 2
-        Jazzy, Gazebo Harmonic, VSG, Chrono, VirtualGL) inside a pre-built image, so it behaves the
-        same on Linux, macOS, and Windows, with or without a GPU. The display/GPU quirks that used
-        to make Docker painful - X11 forwarding, VirtualGL, NVIDIA runtime detection - are now
-        handled automatically by `.devcontainer/host-env.sh` and `.devcontainer/x_server.sh` (see
-        [below](#docker-environment)), so the container works out of the box. It's also the only
-        workflow that supports Chrono.
-    </Tab>
-    <Tab value="pixi (native, supporting)">
-        [pixi](https://pixi.sh) installs ROS 2 Jazzy and Gazebo Harmonic into a self-contained conda
-        environment inside the repo's `.pixi/` directory - no system-level ROS install, and deleting
-        the repo removes the environment cleanly. It's a faster loop than Docker since there's no
-        container layer, but it only supports Gazebo (not Chrono) and leaves you to work around any
-        OS-specific quirks yourself. Reach for it when you want the fastest Gazebo-only iteration;
-        use Docker for everything else, especially Chrono.
-    </Tab>
-</Tabs>
+Gazebo supports two workflows. Its Dev Container is the primary, consistent environment across
+Linux, macOS, and Windows. [pixi](https://pixi.sh) provides a faster native loop by installing ROS 2
+Jazzy and Gazebo Harmonic into the repository's `.pixi/` directory.
 
 <Accordions>
     <Accordion title="Why Gazebo Harmonic?">
@@ -43,42 +21,31 @@ recommended workflow; pixi is a supporting option for a faster Gazebo-only loop.
         - **`_description`** contains the robot model (URDF + meshes) - things that change when the CAD changes
         - **`_bringup`** contains runtime config (launch files, controller YAML, RViz config) - things you tweak during development
 
-        This separation means `sim gazebo update` can safely replace the description without
-        touching your launch customizations. See [Architecture](./gazebo/architecture) for the
-        full package layout.
+        Keeping the model separate from runtime configuration lets the description be maintained
+        without mixing geometry changes into launch and controller code. See
+        [Architecture](./gazebo/architecture.mdx) for the full package layout.
     </Accordion>
 
 </Accordions>
 
 ## Docker environment
 
-The [Dev Container](./setup/docker) is built from two Dockerfiles that work together, plus a pair
-of host-side scripts that configure display and GPU access before the container starts.
+The Gazebo [Dev Container](./setup/docker.mdx) is built from `docker/Dockerfile`, plus host-side
+scripts that configure display and GPU access before the container starts.
 
 ### Image build
 
-`docker/vsg-chrono.Dockerfile` builds VSG and Chrono from source - a slow, rarely-changing C++
-build - and publishes it as `ghcr.io/trickfirerobotics/simulations-vsg-chrono` via
-[CI](https://github.com/TrickfireRobotics/simulations/blob/main/.github/workflows/images.yml)
-on every push to `main` that touches it (or on manual dispatch), for both `amd64` and `arm64`.
-`docker/Dockerfile`'s `sim` stage then copies `/opt/vsg` and `/home/trickfire/chrono` out of that
-image and builds everything else on top as `simulations:latest` - changing the app Dockerfile
-never triggers a Chrono rebuild.
+`docker/Dockerfile` builds the Gazebo development image directly from Ubuntu. Its dependencies are
+installed and cached locally, and CI does not publish a Gazebo image.
 
 | Section       | Contents                                                                 |
 | ------------- | ------------------------------------------------------------------------ |
 | BASE          | Locale, `trickfire` user, a libdrm stub needed for Jetson Mesa rendering |
-| VSG + CHRONO  | Copied in from the `vsg-chrono` base image                               |
 | GAZEBO        | ROS 2 Jazzy + Gazebo Harmonic, `ros-gz`, controllers, RViz, xacro        |
 | VNC / DISPLAY | Headless X stack: Xorg/Xvfb, Openbox, x11vnc, noVNC                      |
 | VirtualGL     | GL proxying for remote (XQuartz/VcXsrv) displays                         |
 | DEV TOOLING   | SSH server, ruff, pre-commit, shfmt, clangd                              |
-
-<Callout type="idea" title="Build parallelism">
-    A `BUILD_JOBS` build arg controls C++ build parallelism (defaults to `nproc`). Override it in
-    `docker/.env.local` if a full-parallel build overwhelms your machine. (my Macbook Air reaches
-    50°C normally doing a all 8-core build 😭)
-</Callout>
+| ZENOH BRIDGE  | `zenoh-bridge-ros2dds`, the sim side of the trickfire-urc link           |
 
 ### Host detection
 
@@ -99,7 +66,7 @@ starts. It writes `docker/.env` (loaded by compose) from three sources, in order
 | `DISPLAY`                            | host-env.sh                 | Host display to forward (local or TCP)          |
 | `VGL_DISPLAY`                        | host-env.sh (macOS/Windows) | VirtualGL's in-container 3D X server            |
 | `SIM_GPU_RUNTIME`                    | host-env.sh                 | `nvidia` or empty - feeds `runtime:` in compose |
-| `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR` | docker-compose.yml          | Wayland socket passthrough for Vulkan (Chrono)  |
+| `WAYLAND_DISPLAY`, `XDG_RUNTIME_DIR` | docker-compose.yml          | Wayland socket passthrough                       |
 
 ### Display architecture
 
@@ -114,7 +81,7 @@ cheapest option that works:
 
 <Callout type="info" title="Remote displays (XQuartz/VcXsrv)">
     Over TCP it additionally starts a headless VirtualGL 3D X server on `:88` - that's what `vglrun`
-    (used automatically by `sim gazebo`) renders against, so Gazebo/RViz get a real GL context even
+    (used automatically by `sim`) renders against, so Gazebo/RViz get a real GL context even
     though the host X server can't provide one. See [Docker
     setup](./setup/docker#2-check-if-display-works) for the per-OS walkthrough.
 </Callout>
@@ -125,7 +92,39 @@ When falling back to VNC, the backend depends on available hardware:
 - `vkms` for a virtual DRI3-capable display when no GPU is present
 - Xvfb + EGL on Jetson/Tegra (no `/dev/dri`)
 
-Chrono's Vulkan rendering uses the Wayland socket when present, independent of this X11 path.
+### Start hooks
+
+Two scripts run after the container is up, both as `postStartCommand` (and both from
+`scripts/container.sh` when you start it that way instead of VS Code). Neither is allowed to fail
+the container start:
+
+| Hook                           | What it does                                                            |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| `.devcontainer/x_server.sh`    | Picks the display path, see above                                        |
+| `.devcontainer/sim-bridge.sh`  | Starts the zenoh bridge to trickfire-urc, see [Connecting to trickfire-urc](./connecting-to-trickfire-urc.mdx) |
+
+Both report what they picked rather than failing silently, and `sim-bridge.sh` returns the
+bridge's state in its exit code so `scripts/container.sh`, `make health` and the launch preflight
+can all read it without parsing text.
+
+### Launch preflight
+
+`sim` prints a preflight table just before handing over to `ros2 launch`, and copies it
+into the launch log. The display check still hard-fails early (there's no point building for ten
+minutes to then find no display), but everything optional - the urc bridge, Discord presence, the
+controller GUI - is reported there instead of being silently absent or noisily fatal:
+
+```text
+preflight
+  ok    display      direct passthrough (:0)
+  ok    build        colcon, up to viator_bringup
+  skip  controller   not requested, -c turns it on
+  ok    urc bridge   connected to tcp/host.docker.internal:7447 (pid 412, log /tmp/sim-bridge.log)
+  ok    discord rpc  presence set for viator
+```
+
+Rows come from `cli/preflight.py`; each is `ok`, `warn`, `skip` or `fail`. Add one by appending a
+`preflight.Check` in `_run_preflight` in `cli/gazebo/launch.py`.
 
 ### Container user
 
@@ -135,10 +134,7 @@ bind-mounted repo stay owned by your host user.
 ### Extending the container
 
 <Steps>
-    <Step>
-        Edit `docker/Dockerfile` (or `docker/vsg-chrono.Dockerfile` for the VSG/Chrono base) to add
-        system packages.
-    </Step>
+    <Step>Edit `docker/Dockerfile` for Gazebo system packages.</Step>
     <Step>Rebuild with **Dev Containers: Rebuild Container**.</Step>
 </Steps>
 
@@ -186,7 +182,7 @@ ros2 control list_hardware_interfaces
 ### Building a single package
 
 ```bash
-cd gazebo
+cd ros
 colcon --log-base .artifacts/log build \
     --build-base .artifacts/build --install-base .artifacts/install \
     --packages-select arm_description
@@ -212,12 +208,12 @@ apt-get update
 
 <Accordions>
     <Accordion title="Forgetting to source after build">
-        ROS 2 can't find packages until you run `source gazebo/.artifacts/install/setup.bash`. The launch
+        ROS 2 can't find packages until you run `source ros/.artifacts/install/setup.bash`. The launch
         script does this automatically, but if you're running ROS commands manually, you need to
         source first.
     </Accordion>
     <Accordion title="Stale build artifacts">
-        If something breaks for no obvious reason, run `sim gazebo clean` and rebuild. Colcon's
+        If something breaks for no obvious reason, run `sim clean` and rebuild. Colcon's
         incremental builds can get confused after certain types of changes.
     </Accordion>
     <Accordion title="X server not running (Dev Container only)">

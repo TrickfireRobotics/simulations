@@ -16,6 +16,27 @@ _stop = threading.Event()
 _stopped = threading.Event()
 _SHUTDOWN_TIMEOUT = 2  # seconds to let the thread clear before giving up
 
+# The launch preflight (cli/preflight.py) prints how this went, so the thread records
+# its verdict instead of printing from under the launch output.
+_started = threading.Event()
+_settled = threading.Event()
+_verdict: tuple[str, str] = ("skip", "not started")
+
+
+def _settle(state: str, detail: str) -> None:
+    global _verdict
+    _verdict = (state, detail)
+    _settled.set()
+
+
+def rpc_status(timeout: float = 0.0) -> tuple[str, str]:
+    """(state, detail) for the preflight table, waiting up to `timeout` for a verdict"""
+    if not _started.is_set():
+        return ("skip", "not started")
+    if _settled.wait(timeout=timeout):
+        return _verdict
+    return ("skip", "still connecting to Discord")
+
 
 def _shutdown() -> None:
     _stop.set()
@@ -40,11 +61,12 @@ def _find_discord_socket_dir() -> str | None:
 
 def rpc_start(is_docker: bool = False, robot_name: str = "Unknown Robot") -> None:
     """Start DRPC in a separate thread"""
+    _started.set()
     try:
         if sys.platform == "linux":
             socket_dir = _find_discord_socket_dir()
             if socket_dir is None:
-                print("Discord RPC unavailable: no Discord IPC socket found")
+                _settle("skip", "no Discord IPC socket found, is Discord running?")
                 return
             # pypresence checks TMPDIR early in its path search; point it at the socket dir
             # so it works both natively and inside the devcontainer (/run/host-runtime).
@@ -62,6 +84,7 @@ def rpc_start(is_docker: bool = False, robot_name: str = "Unknown Robot") -> Non
             ],
         )
         atexit.register(_shutdown)
+        _settle("ok", f"presence set for {robot_name}")
         try:
             while not _stop.wait(15):
                 pass
@@ -73,4 +96,4 @@ def rpc_start(is_docker: bool = False, robot_name: str = "Unknown Robot") -> Non
                 pass
             _stopped.set()
     except Exception as e:  # noqa: BLE001 - RPC is best-effort, never fatal
-        print(f"Discord RPC unavailable: {e}")
+        _settle("warn", f"unavailable: {e}")

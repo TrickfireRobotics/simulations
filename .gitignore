@@ -3,7 +3,6 @@
 # vscode
 .vscode/*
 !.vscode/settings.json
-!.vscode/c_cpp_properties.json
 !.vscode/launch.json
 !.vscode/extensions.json
 
@@ -20,17 +19,8 @@ __pycache__
 build/
 **/.venv
 
-# Gazebo and ArduPilot generated files
-gazebo/.artifacts/
-
-# sim tests
-cli/gazebo/create/tests
-
-# chrono outputs
-# imgui writes the window layout back on every run
-chrono/data/vsg/imgui.ini
-chrono/results/*
-!chrono/results/.gitkeep
+# Gazebo generated files
+ros/.artifacts/
 
 # env
 **/*.env
@@ -39,12 +29,6 @@ docker/.env.local
 
 # trickfire-docs
 dist/
-
-# chrono sim
-results/
-
-# Generated from the chassis URDF by `sim chrono rover import`
-chrono/data/rovers/
 
 # debug onshape zip exports
 zips/

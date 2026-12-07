@@ -1,0 +1,3 @@
+{
+    connect: { timeout_ms: -1, exit_on_failure: false }
+}
