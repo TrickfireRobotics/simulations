@@ -460,7 +460,7 @@ def build_and_launch(
 
     if not setup_bash.is_file():
         die(
-            "Missing gazebo/.artifacts/install/setup.bash - rerun with --build fresh to generate it"
+            "Missing ros/.artifacts/install/setup.bash - rerun with --build fresh to generate it"
         )
 
     if not launch:

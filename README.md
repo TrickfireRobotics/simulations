@@ -4,16 +4,14 @@
 
 Rover simulation environments for TrickFire Robotics.
 
-The repository contains two independent simulation projects. The root project runs [**Gazebo Harmonic**](https://gazebosim.org/docs/harmonic/install/) with [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/index.html) for robot subsystems and joint control. The [`chrono/`](./chrono/) project runs [**Project Chrono**](https://projectchrono.org/) for high-fidelity terrain and wheel-soil physics, with its own container and build commands.
+This project runs [**Gazebo Harmonic**](https://gazebosim.org/docs/harmonic/install/) with [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/index.html) for robot subsystems and joint control.
 
 ## Highlights
 
 - **Viator** - our complete rover model with its arm, drivebase, cameras, and GNSS
 - **Marsyard terrain** - a heightmap of the European Rover Challenge terrain, for realistic Mars-like drive and arm testing
-- **Deformable terrain** - wheel-soil interaction in Chrono via the [SCM model](https://api.projectchrono.org/manual_SCM.html)
 
 <img src="assets/screenshots/gazebo-viator.png" width="100%" alt="Gazebo Rover screenshot">
-<img src="assets/screenshots/chrono-apollo-wheel.png" width="100%" alt="Chrono screenshot">
 
 ## Documentation
 
@@ -21,7 +19,6 @@ The repository contains two independent simulation projects. The root project ru
 
 - [Getting Started](https://docs.trickfirerobotics.com/simulations) - native setup, Dev Container alternative, first launch
 - [Running Gazebo](https://docs.trickfirerobotics.com/simulations/gazebo/gazebo) - targets, features, and launch settings
-- [Running Chrono](https://docs.trickfirerobotics.com/simulations/chrono/chrono) - standalone Chrono container and commands
 - [Dev Notes](https://docs.trickfirerobotics.com/simulations/dev-notes) - architecture decisions, Docker environment internals, CLI tips
 
 ## Credits
@@ -33,4 +30,4 @@ Some simulation assets are vendored from outside sources:
 - **Hammer model** - by Nate Koenig / Open Source Robotics Foundation
 - **Space skybox starfield** - built from NASA/Goddard Space Flight Center's [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/) (Gaia DR2 data: ESA/Gaia/DPAC)
 
-See each model's directory under `gazebo/sim_worlds/models/` for full attribution and license details. Thank you to each one of these sources for providing these assets!
+See each model's directory under `ros/sim_worlds/models/` for full attribution and license details. Thank you to each one of these sources for providing these assets!

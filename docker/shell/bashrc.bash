@@ -7,11 +7,11 @@ HISTFILESIZE=20000
 HISTCONTROL=ignoreboth:erasedups
 shopt -s histappend cmdhist
 
-source "$HOME/simulations/shell/config.sh"
+source "$HOME/simulations/docker/shell/config.sh"
 
 # shell features
 if [[ -r /usr/share/bash-completion/bash_completion ]]; then
-    source /usr/share/bash-completion/bash_completion
+	source /usr/share/bash-completion/bash_completion
 fi
 
 bind '"\e[A": history-search-backward'

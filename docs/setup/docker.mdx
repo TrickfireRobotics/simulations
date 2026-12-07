@@ -5,8 +5,6 @@ description: Run Gazebo inside its development container.
 
 Gazebo runs inside a Docker container with its ROS and simulation dependencies installed locally. It's slower to start than [native pixi](./pixi.mdx) on most systems, although Docker on Linux works at close-to-native speeds. This project uses [Dev Containers](https://containers.dev/), built with the [VS Code extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) or the [CLI](https://code.visualstudio.com/docs/devcontainers/devcontainer-cli).
 
-Chrono is not part of this image. Open the `chrono/` directory with its separate [Chrono Dev Container](../chrono/chrono.mdx).
-
 ## 1. Build the devcontainer
 
 Before the container starts, `initializeCommand` runs `.devcontainer/host-env.sh`, which detects your OS and GPU and writes `docker/.env`. These are all possible options:
@@ -168,7 +166,7 @@ A window of spinning spheres should appear, and the terminal should report a fra
 the 3D X server" means run `bash .devcontainer/x_server.sh`.
 
 <Callout type="idea" title="Running GUI apps by hand">
-    `sim gazebo` prefixes `vglrun` for you automatically. Anything else you launch yourself that
+    `sim` prefixes `vglrun` for you automatically. Anything else you launch yourself that
     uses OpenGL needs it too - `vglrun rviz2`, `vglrun gz sim`, etc. Plain X11 tools like `xeyes`
     don't need it. This only applies on macOS/Windows; run normally on Linux/WSLg.
 </Callout>

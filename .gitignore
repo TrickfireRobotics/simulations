@@ -3,7 +3,6 @@
 # vscode
 .vscode/*
 !.vscode/settings.json
-!.vscode/c_cpp_properties.json
 !.vscode/launch.json
 !.vscode/extensions.json
 
@@ -21,16 +20,10 @@ build/
 **/.venv
 
 # Gazebo generated files
-gazebo/.artifacts/
+ros/.artifacts/
 
 # sim tests
 cli/gazebo/create/tests
-
-# chrono outputs
-# imgui writes the window layout back on every run
-chrono/data/vsg/imgui.ini
-chrono/results/*
-!chrono/results/.gitkeep
 
 # env
 **/*.env
@@ -39,9 +32,6 @@ docker/.env.local
 
 # trickfire-docs
 dist/
-
-# generated Chrono rover assets
-chrono/data/rovers/
 
 # debug onshape zip exports
 zips/

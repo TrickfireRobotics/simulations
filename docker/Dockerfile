@@ -176,9 +176,6 @@ RUN rosdep fix-permissions && \
 
 RUN echo "--------------- ZENOH BRIDGE ---------------"
 
-# Forwards ROS 2 topics to the trickfire-urc container, see .devcontainer/sim-bridge.sh.
-# Both sides have to speak the same version: keep this in step with
-# ZENOH_BRIDGE_VERSION in trickfire-urc's .devcontainer/Dockerfile.
 ARG ZENOH_BRIDGE_VERSION=1.10.1
 RUN ARCH="$(dpkg --print-architecture)" && \
     case "${ARCH}" in \
@@ -192,13 +189,19 @@ RUN ARCH="$(dpkg --print-architecture)" && \
     chmod +x /usr/local/bin/zenoh-bridge-ros2dds && \
     rm -f /tmp/zenoh-bridge.zip
 
-COPY docker/xorg.nvidia.conf /etc/X11/xorg.nvidia.conf
-COPY docker/xorg.dummy.conf /etc/X11/xorg.dummy.conf
-COPY docker/xorg.vkms.conf /etc/X11/xorg.vkms.conf
+# ---------------------------------------------------------------------------- #
+#                                   COMPLETE                                   #
+# ---------------------------------------------------------------------------- #
+
+RUN echo "--------------- COMPLETE ---------------"
+
+COPY docker/xorg/xorg.nvidia.conf /etc/X11/xorg.nvidia.conf
+COPY docker/xorg/xorg.dummy.conf /etc/X11/xorg.dummy.conf
+COPY docker/xorg/xorg.vkms.conf /etc/X11/xorg.vkms.conf
 
 
-RUN rm -f /home/trickfire/.zshrc && ln -s /home/trickfire/simulations/shell/zshrc.zsh /home/trickfire/.zshrc
-RUN rm -f /home/trickfire/.bashrc && ln -s /home/trickfire/simulations/shell/bashrc.bash /home/trickfire/.bashrc
+RUN rm -f /home/trickfire/.zshrc && ln -s /home/trickfire/simulations/docker/shell/zshrc.zsh /home/trickfire/.zshrc
+RUN rm -f /home/trickfire/.bashrc && ln -s /home/trickfire/simulations/docker/shell/bashrc.bash /home/trickfire/.bashrc
 
 EXPOSE ${NOVNC_PORT}
 EXPOSE ${VNC_PORT}

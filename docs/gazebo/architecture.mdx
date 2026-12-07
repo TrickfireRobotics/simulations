@@ -1,12 +1,12 @@
 ---
 title: Architecture
-description: How the gazebo/ colcon workspace is laid out, how sim gazebo builds it, and how the launch files orchestrate simulation startup.
+description: How the ros/ colcon workspace is laid out, how sim builds it, and how the launch files orchestrate simulation startup.
 ---
 
-`gazebo/` at the repo root is a standard [ROS 2](https://docs.ros.org/en/jazzy/index.html) [colcon](https://colcon.readthedocs.io/) workspace. Package boundaries follow reuse boundaries: the arm is shared across rovers, Viator owns its chassis and complete assembly, and simulation-only behavior stays separate from both descriptions.
+`ros/` at the repo root is a standard [ROS 2](https://docs.ros.org/en/jazzy/index.html) [colcon](https://colcon.readthedocs.io/) workspace. Package boundaries follow reuse boundaries: the arm is shared across rovers, Viator owns its chassis and complete assembly, and simulation-only behavior stays separate from both descriptions.
 
 ```
-gazebo/
+ros/
 ├── arm_description/            # shared arm URDF and meshes
 ├── arm_bringup/                # standalone arm simulation
 ├── viator_description/         # Viator chassis, complete rover, and sensor xacros
@@ -125,8 +125,8 @@ features. For each target, the object includes these fields:
 
 | Field                  | Description                                               |
 | ---------------------- | --------------------------------------------------------- |
-| `name`                 | User-facing target passed to `sim gazebo`                 |
-| `description`          | Summary shown by `sim gazebo --help`                      |
+| `name`                 | User-facing target passed to `sim`                         |
+| `description`          | Summary shown by `sim --help`                              |
 | `launch_package`       | Package containing the target's launch file               |
 | `launch_file`          | Launch filename inside that package                       |
 | `description_package`  | Description package for a simple target                   |
@@ -143,7 +143,7 @@ automatically adds it to that target's help output and makes it available as a p
 
 ## Building
 
-`sim gazebo <target>` (see [Running Gazebo](./gazebo.mdx)) drives colcon for you, under the hood it uses a command like this:
+`sim <target>` (see [Running Gazebo](./gazebo.mdx)) drives colcon for you, under the hood it uses a command like this:
 
 ```bash
 colcon --log-base .artifacts/log build \
@@ -152,11 +152,11 @@ colcon --log-base .artifacts/log build \
     --cmake-args -DBUILD_TESTING=OFF
 ```
 
-`--packages-up-to` builds only the requested robot's packages plus their dependencies (not every robot in the workspace), so switching robots doesn't force a full rebuild. Generated ROS files live in `.artifacts/build/`, `.artifacts/install/`, and `.artifacts/log/`. By default `sim gazebo <target>` deletes these directories first - equivalent to running `sim gazebo clean` - for a clean rebuild every launch. Pass `--build reuse` to skip building entirely and reuse the existing install.
+`--packages-up-to` builds only the requested robot's packages plus their dependencies (not every robot in the workspace), so switching robots doesn't force a full rebuild. Generated ROS files live in `.artifacts/build/`, `.artifacts/install/`, and `.artifacts/log/`. By default `sim <target>` deletes these directories first - equivalent to running `sim clean` - for a clean rebuild every launch. Pass `--build reuse` to skip building entirely and reuse the existing install.
 
 <Callout type="info" title="Building a single package by hand">
     ```bash
-    cd gazebo
+    cd ros
     colcon --log-base .artifacts/log build \
         --build-base .artifacts/build --install-base .artifacts/install \
         --packages-select arm_description
@@ -170,12 +170,12 @@ colcon --log-base .artifacts/log build \
 <Callout type="warning" title=".artifacts/ is generated">
     Everything under `.artifacts/` is gitignored. Don't edit the ROS build, install, or log
     directories - they are wiped on every build. If colcon behaves strangely after unrelated
-    changes, delete them and rebuild with `sim gazebo clean`.
+    changes, delete them and rebuild with `sim clean`.
 </Callout>
 
 ## Launch system
 
-Each registry target points to a launch package and file. Viator uses `gazebo/viator_sim/launch/viator.launch.py`; its mechanical test target uses `viator_chassis.launch.py`. The reusable arm keeps its standalone `arm_bringup/launch/arm.launch.py` entry point.
+Each registry target points to a launch package and file. Viator uses `ros/viator_sim/launch/viator.launch.py`; its mechanical test target uses `viator_chassis.launch.py`. The reusable arm keeps its standalone `arm_bringup/launch/arm.launch.py` entry point.
 
 ### Flags
 

@@ -8,7 +8,7 @@ setopt append_history hist_expire_dups_first hist_ignore_dups hist_ignore_space
 setopt hist_reduce_blanks share_history auto_cd auto_pushd pushd_ignore_dups
 setopt correct interactive_comments
 
-source "$HOME/simulations/shell/config.sh"
+source "$HOME/simulations/docker/shell/config.sh"
 
 # shell features
 autoload -Uz compinit
@@ -25,4 +25,4 @@ bindkey '^[[A' history-beginning-search-backward
 bindkey '^[[B' history-beginning-search-forward
 
 source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-source $HOME/simulations/shell/theme.zsh || true
+source $HOME/simulations/docker/shell/theme.zsh || true

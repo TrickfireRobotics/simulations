@@ -9,17 +9,14 @@ case ":${PATH:-}:" in
 esac
 
 # project environment
-source "$HOME/simulations/shell/source.sh" || echo "sourcing ROS & Gazebo failed"
+source "$HOME/simulations/docker/shell/source.sh" || echo "sourcing ROS & Gazebo failed"
 source "$HOME/simulations/docker/.env" || echo "sourcing docker envs failed"
-
-# debug TODO delete
-echo meow
 
 # display setup
 if [[ -n "${FORCE_VNC:-}" ]]; then
-    export DISPLAY="${FORCE_VNC_DISPLAY:-:77}"
+	export DISPLAY="${FORCE_VNC_DISPLAY:-:77}"
 elif [[ -n ${DISPLAY:-} && ${DISPLAY} =~ '^[0-9]+(\.[0-9]+)?$' ]]; then
-    export DISPLAY=":${DISPLAY}"
+	export DISPLAY=":${DISPLAY}"
 fi
 
 # aliases
@@ -35,5 +32,3 @@ alias rtl='ros2 topic list'
 alias rte='ros2 topic echo'
 alias gtl='gz topic -l'
 alias gte='gz topic -e -t'
-
-alias sg='sim gazebo'

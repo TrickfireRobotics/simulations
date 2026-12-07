@@ -21,7 +21,7 @@ scripts = [".devcontainer/pixi.sh"]
 [pypi-dependencies]
 sim = { path = ".", editable = true }
 cbor2 = "*"
-sim_common = { path = "gazebo/sim_common", editable = true }
+sim_common = { path = "ros/sim_common", editable = true }
 filelock = "*"
 pypresence = "*"
 pre-commit = "*"

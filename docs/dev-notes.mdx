@@ -5,16 +5,9 @@ description: Internal notes, tips, and architectural decisions for contributors.
 
 ## Architecture decisions
 
-### Simulation project boundaries
-
-Gazebo and Chrono are independent projects in this repository. The root owns the Gazebo Python
-CLI, ROS packages, and its Docker and pixi environments. `chrono/` owns its C++ code, Dev Container,
-dependency image, Compose configuration, and Makefile.
-
 Gazebo supports two workflows. Its Dev Container is the primary, consistent environment across
 Linux, macOS, and Windows. [pixi](https://pixi.sh) provides a faster native loop by installing ROS 2
-Jazzy and Gazebo Harmonic into the repository's `.pixi/` directory. Chrono uses only its own
-[Dev Container](./chrono/chrono.mdx).
+Jazzy and Gazebo Harmonic into the repository's `.pixi/` directory.
 
 <Accordions>
     <Accordion title="Why Gazebo Harmonic?">
@@ -43,11 +36,7 @@ scripts that configure display and GPU access before the container starts.
 ### Image build
 
 `docker/Dockerfile` builds the Gazebo development image directly from Ubuntu. Its dependencies are
-installed and cached locally, and CI does not publish a Gazebo image. Chrono's slow,
-rarely-changing dependency build lives in `chrono/dependencies.Dockerfile` and is published as
-`ghcr.io/trickfirerobotics/simulations-vsg-chrono` by
-[CI](https://github.com/TrickfireRobotics/simulations/blob/main/.github/workflows/images.yml). The
-smaller `chrono/Dockerfile` layers development tools over that dependency image.
+installed and cached locally, and CI does not publish a Gazebo image.
 
 | Section       | Contents                                                                 |
 | ------------- | ------------------------------------------------------------------------ |
@@ -57,12 +46,6 @@ smaller `chrono/Dockerfile` layers development tools over that dependency image.
 | VirtualGL     | GL proxying for remote (XQuartz/VcXsrv) displays                         |
 | DEV TOOLING   | SSH server, ruff, pre-commit, shfmt, clangd                              |
 | ZENOH BRIDGE  | `zenoh-bridge-ros2dds`, the sim side of the trickfire-urc link           |
-
-<Callout type="idea" title="Build parallelism">
-    `chrono/dependencies.Dockerfile` accepts a `BUILD_JOBS` build argument for its C++ builds and
-    defaults to `nproc`. Pass `--build-arg BUILD_JOBS=4` when building that dependency image locally
-    if full parallelism overwhelms your machine.
-</Callout>
 
 ### Host detection
 
@@ -98,7 +81,7 @@ cheapest option that works:
 
 <Callout type="info" title="Remote displays (XQuartz/VcXsrv)">
     Over TCP it additionally starts a headless VirtualGL 3D X server on `:88` - that's what `vglrun`
-    (used automatically by `sim gazebo`) renders against, so Gazebo/RViz get a real GL context even
+    (used automatically by `sim`) renders against, so Gazebo/RViz get a real GL context even
     though the host X server can't provide one. See [Docker
     setup](./setup/docker#2-check-if-display-works) for the per-OS walkthrough.
 </Callout>
@@ -126,7 +109,7 @@ can all read it without parsing text.
 
 ### Launch preflight
 
-`sim gazebo` prints a preflight table just before handing over to `ros2 launch`, and copies it
+`sim` prints a preflight table just before handing over to `ros2 launch`, and copies it
 into the launch log. The display check still hard-fails early (there's no point building for ten
 minutes to then find no display), but everything optional - the urc bridge, Discord presence, the
 controller GUI - is reported there instead of being silently absent or noisily fatal:
@@ -151,11 +134,7 @@ bind-mounted repo stay owned by your host user.
 ### Extending the container
 
 <Steps>
-    <Step>
-        Edit `docker/Dockerfile` for Gazebo system packages. For Chrono, edit `chrono/Dockerfile`
-        or `chrono/dependencies.Dockerfile`, depending on whether the package belongs in the small
-        development layer or the prebuilt dependency image.
-    </Step>
+    <Step>Edit `docker/Dockerfile` for Gazebo system packages.</Step>
     <Step>Rebuild with **Dev Containers: Rebuild Container**.</Step>
 </Steps>
 
@@ -203,7 +182,7 @@ ros2 control list_hardware_interfaces
 ### Building a single package
 
 ```bash
-cd gazebo
+cd ros
 colcon --log-base .artifacts/log build \
     --build-base .artifacts/build --install-base .artifacts/install \
     --packages-select arm_description
@@ -229,12 +208,12 @@ apt-get update
 
 <Accordions>
     <Accordion title="Forgetting to source after build">
-        ROS 2 can't find packages until you run `source gazebo/.artifacts/install/setup.bash`. The launch
+        ROS 2 can't find packages until you run `source ros/.artifacts/install/setup.bash`. The launch
         script does this automatically, but if you're running ROS commands manually, you need to
         source first.
     </Accordion>
     <Accordion title="Stale build artifacts">
-        If something breaks for no obvious reason, run `sim gazebo clean` and rebuild. Colcon's
+        If something breaks for no obvious reason, run `sim clean` and rebuild. Colcon's
         incremental builds can get confused after certain types of changes.
     </Accordion>
     <Accordion title="X server not running (Dev Container only)">

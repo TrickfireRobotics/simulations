@@ -27,7 +27,7 @@ esac
 
 shift
 
-package_dir="${workspace_dir}/gazebo/${package_name}"
+package_dir="${workspace_dir}/ros/${package_name}"
 source_file="${package_dir}/urdf/${source_name}"
 ros_distro="${ROS_DISTRO:-jazzy}"
 
@@ -36,8 +36,8 @@ source "/opt/ros/${ros_distro}/setup.bash"
 set -u
 
 cd "${workspace_dir}"
-artifacts_dir="${workspace_dir}/gazebo/.artifacts"
-colcon --log-base "${artifacts_dir}/log" build --base-paths gazebo \
+artifacts_dir="${workspace_dir}/ros/.artifacts"
+colcon --log-base "${artifacts_dir}/log" build --base-paths ros \
     --build-base "${artifacts_dir}/build" \
     --install-base "${artifacts_dir}/install" \
     --packages-select "${build_packages[@]}"
@@ -54,7 +54,7 @@ xacro "${source_file}" >"${urdf_file}"
 
 package_paths=(--package-path "${package_name}=${package_dir}")
 if [[ "${model}" == "viator" ]]; then
-    package_paths+=(--package-path "arm_description=${workspace_dir}/gazebo/arm_description")
+    package_paths+=(--package-path "arm_description=${workspace_dir}/ros/arm_description")
 fi
 
 urdf-viz "${urdf_file}" "${package_paths[@]}" "$@"

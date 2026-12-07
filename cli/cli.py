@@ -3,14 +3,14 @@
 import argparse
 import sys
 
-from .gazebo.cli import add_gazebo_parser
+from .gazebo.cli import add_commands
 from .output import die
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sim", description="TrickFire simulation launcher")
-    subparsers = parser.add_subparsers(dest="simulator", required=True)
-    add_gazebo_parser(subparsers)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    add_commands(subparsers)
     return parser
 
 

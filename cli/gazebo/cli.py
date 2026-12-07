@@ -17,15 +17,12 @@ _SETTING_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(.*)")
 _BUILD_MODES = ("fresh", "reuse", "only")
 
 
-def add_gazebo_parser(subparsers: argparse._SubParsersAction) -> None:
-    parser = subparsers.add_parser("gazebo", help="Gazebo and ROS 2 simulations")
-    commands = parser.add_subparsers(dest="gazebo_command", required=True)
-
-    clean_parser = commands.add_parser("clean", help="Delete Gazebo build artifacts")
+def add_commands(subparsers: argparse._SubParsersAction) -> None:
+    clean_parser = subparsers.add_parser("clean", help="Delete Gazebo build artifacts")
     clean_parser.set_defaults(handler=_clean)
 
     for target in load_robots_json():
-        _add_target_parser(commands, target)
+        _add_target_parser(subparsers, target)
 
 
 def _add_target_parser(commands: argparse._SubParsersAction, target: dict) -> None:

@@ -1,7 +1,7 @@
 {
     "$schema": "https://docs.trickfirerobotics.com/docs.config.schema.json",
     "name": "Simulations",
-    "description": "Multi-sim environment: Gazebo Harmonic (ROS 2 Jazzy) for robot subsystems, and Project Chrono for terrain/wheel physics",
+    "description": "Gazebo Harmonic and ROS 2 Jazzy simulation environment for simulating rover subsystems",
     "icon": "MonitorCloud",
     "sidebar": [
         {
@@ -35,15 +35,6 @@
                 {
                     "label": "Architecture",
                     "slug": "gazebo/architecture"
-                }
-            ]
-        },
-        {
-            "label": "Chrono",
-            "items": [
-                {
-                    "label": "Running Simulations",
-                    "slug": "chrono/chrono"
                 }
             ]
         },
