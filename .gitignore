@@ -22,9 +22,6 @@ build/
 # Gazebo generated files
 ros/.artifacts/
 
-# sim tests
-cli/gazebo/create/tests
-
 # env
 **/*.env
 docker/.env
