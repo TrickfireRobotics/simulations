@@ -8,7 +8,7 @@ hooks:
 format:
 	ruff format .
 	ruff check --fix .
-	shfmt -i 4 -s -w .devcontainer/ docker/ scripts/
+	shfmt -s -w .devcontainer/ docker/ scripts/
 
 container:
 	./scripts/container.sh $(ARGS)

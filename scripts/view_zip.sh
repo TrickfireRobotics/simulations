@@ -3,7 +3,7 @@
 set -euo pipefail
 
 zip_path="${1:-}"
-if [[ -z "${zip_path}" || ! -f "${zip_path}" ]]; then
+if [[ -z ${zip_path} || ! -f ${zip_path} ]]; then
 	echo "usage: $0 <onshape-export.zip> [urdf-viz options]" >&2
 	exit 2
 fi

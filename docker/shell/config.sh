@@ -13,7 +13,7 @@ source "$HOME/simulations/docker/shell/source.sh" || echo "sourcing ROS & Gazebo
 source "$HOME/simulations/docker/.env" || echo "sourcing docker envs failed"
 
 # display setup
-if [[ -n "${FORCE_VNC:-}" ]]; then
+if [[ -n ${FORCE_VNC:-} ]]; then
 	export DISPLAY="${FORCE_VNC_DISPLAY:-:77}"
 elif [[ -n ${DISPLAY:-} && ${DISPLAY} =~ '^[0-9]+(\.[0-9]+)?$' ]]; then
 	export DISPLAY=":${DISPLAY}"

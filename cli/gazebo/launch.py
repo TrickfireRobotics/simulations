@@ -420,7 +420,7 @@ def build_and_launch(
     log_dir = GAZEBO_LOG_DIR
     log_dir.mkdir(parents=True, exist_ok=True)
     (log_dir / "ros").mkdir(exist_ok=True)
-    log_path = log_dir / f"{robot_name}-gazebo-{datetime.now():%Y-%m-%d_%H-%M}.log"  # noqa: DTZ005
+    log_path = log_dir / f"{robot_name}-gazebo-{datetime.now():%Y-%m-%d_%H-%M}.log"
 
     _print_launch_banner(
         robot_name=robot_name,
@@ -459,9 +459,7 @@ def build_and_launch(
         info("Build complete")
 
     if not setup_bash.is_file():
-        die(
-            "Missing ros/.artifacts/install/setup.bash - rerun with --build fresh to generate it"
-        )
+        die("Missing ros/.artifacts/install/setup.bash - rerun with --build fresh to generate it")
 
     if not launch:
         info("Build-only requested; skipping launch")

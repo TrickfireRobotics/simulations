@@ -30,50 +30,50 @@ setopt promptsubst
 
 # Host
 common_host() {
-    if [[ -n $SSH_CONNECTION ]]; then
-        me="%n@%m"
-    elif [[ $LOGNAME != $USER ]]; then
-        me="%n"
-    fi
-    if [[ -n $me ]]; then
-        echo "%{$fg[$COMMON_COLORS_HOST_ME]%}$me%{$reset_color%}:"
-    fi
-    if [[ $AWS_VAULT ]]; then
-        echo "%{$fg[$COMMON_COLORS_HOST_AWS_VAULT]%}$AWS_VAULT%{$reset_color%} "
-    fi
+	if [[ -n $SSH_CONNECTION ]]; then
+		me="%n@%m"
+	elif [[ $LOGNAME != $USER ]]; then
+		me="%n"
+	fi
+	if [[ -n $me ]]; then
+		echo "%{$fg[$COMMON_COLORS_HOST_ME]%}$me%{$reset_color%}:"
+	fi
+	if [[ $AWS_VAULT ]]; then
+		echo "%{$fg[$COMMON_COLORS_HOST_AWS_VAULT]%}$AWS_VAULT%{$reset_color%} "
+	fi
 }
 
 # Current directory
 common_current_dir() {
-    echo -n "%{$fg[$COMMON_COLORS_CURRENT_DIR]%}%~ "
+	echo -n "%{$fg[$COMMON_COLORS_CURRENT_DIR]%}%~ "
 }
 
 # Prompt symbol
 common_return_status() {
-    echo -n "%(?.%F{$COMMON_COLORS_RETURN_STATUS_TRUE}.%F{$COMMON_COLORS_RETURN_STATUS_FALSE})$COMMON_PROMPT_SYMBOL%f "
+	echo -n "%(?.%F{$COMMON_COLORS_RETURN_STATUS_TRUE}.%F{$COMMON_COLORS_RETURN_STATUS_FALSE})$COMMON_PROMPT_SYMBOL%f "
 }
 
 # Git status
 common_git_status() {
-    local message=""
-    local message_color="%F{$COMMON_COLORS_GIT_STATUS_DEFAULT}"
+	local message=""
+	local message_color="%F{$COMMON_COLORS_GIT_STATUS_DEFAULT}"
 
-    # https://git-scm.com/docs/git-status#_short_format
-    local staged=$(git status --porcelain 2>/dev/null | grep -e "^[MADRCU]")
-    local unstaged=$(git status --porcelain 2>/dev/null | grep -e "^[MADRCU? ][MADRCU?]")
+	# https://git-scm.com/docs/git-status#_short_format
+	local staged=$(git status --porcelain 2>/dev/null | grep -e "^[MADRCU]")
+	local unstaged=$(git status --porcelain 2>/dev/null | grep -e "^[MADRCU? ][MADRCU?]")
 
-    if [[ -n ${staged} ]]; then
-        message_color="%F{$COMMON_COLORS_GIT_STATUS_STAGED}"
-    elif [[ -n ${unstaged} ]]; then
-        message_color="%F{$COMMON_COLORS_GIT_STATUS_UNSTAGED}"
-    fi
+	if [[ -n ${staged} ]]; then
+		message_color="%F{$COMMON_COLORS_GIT_STATUS_STAGED}"
+	elif [[ -n ${unstaged} ]]; then
+		message_color="%F{$COMMON_COLORS_GIT_STATUS_UNSTAGED}"
+	fi
 
-    local branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
-    if [[ -n ${branch} ]]; then
-        message+="${message_color}(${branch})%f "
-    fi
+	local branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+	if [[ -n ${branch} ]]; then
+		message+="${message_color}(${branch})%f "
+	fi
 
-    echo -n "${message}"
+	echo -n "${message}"
 }
 
 # Git prompt SHA
@@ -82,6 +82,6 @@ ZSH_THEME_GIT_PROMPT_SHA_AFTER="%{$reset_color%} "
 
 # Background Jobs
 common_bg_jobs() {
-    bg_status="%{$fg[$COMMON_COLORS_BG_JOBS]%}%(1j.↓%j .)"
-    echo -n $bg_status
+	bg_status="%{$fg[$COMMON_COLORS_BG_JOBS]%}%(1j.↓%j .)"
+	echo -n $bg_status
 }
