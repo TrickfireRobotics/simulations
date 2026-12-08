@@ -51,6 +51,12 @@
                     "ar_tags": true
                 }
             },
+            "weight": {
+                "description": "Spawn a dummy weight to test the arm",
+                "launch_args": {
+                    "weight": true
+                }
+            },
             "freecam": {
                 "description": "Stop the Gazebo camera following the rover",
                 "launch_args": {

@@ -16,26 +16,17 @@ from sensor_msgs.msg import JointState
 from std_msgs.msg import Float32
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
-# must match the joints list in arm_bringup/config/arm.controller.yaml and
-# viator_sim/config/viator.controller.yaml
 JOINT_LIMITS = {
-    "baseplate_left_right": (-3.14, 3.14),
+    "baseplate_left_right": (float("-inf"), float("inf")),
     "shoulder_up_down": (-1.61808, 0.912649),
     "elbow_up_down": (-3.14, 3.14),
     "gripper_up_down": (-3.14, 3.14),
-    "gripper_left_right": (-3.14, 3.14),
+    "gripper_left_right": (float("-inf"), float("inf")),
     "claw_open_close": (-0.80, 0.80),
     "claw_open_close_follower": (-0.80, 0.80),
 }
 JOINT_ORDER = list(JOINT_LIMITS)
 
-# Maps each mission-control command topic to the joints it jogs and how fast, in rad/s
-# at full deflection. One joint per topic now: the shoulder and elbow used to share the
-# left stick, which made the end effector hard to place. A negative speed flips the
-# joint's direction - for both arm joints positive is up, verified against the URDF.
-#
-# The shoulder and elbow are deliberately the slowest: they carry the most mass, so at
-# the old flat 1.0 rad/s they overshot and threw the rover around.
 AXIS_TO_JOINTS: dict[str, tuple[tuple[str, float], ...]] = {
     "arm_baseplate_left_right": (("baseplate_left_right", 0.6),),
     "arm_shoulder_up_down": (("shoulder_up_down", 0.3),),
@@ -142,10 +133,6 @@ class Arm(Node):
         if moved:
             self._publish_target(velocities)
         elif self._was_moving:
-            # Everything just stopped. The last trajectory sent ended with a non-zero
-            # feed-forward velocity, so the controller is still planning to keep moving
-            # past it - send one zero-velocity point at the current targets so it brakes
-            # and holds instead of drifting on after the stick/trigger is released.
             self._publish_target(dict.fromkeys(JOINT_ORDER, 0.0))
 
         self._was_moving = moved
@@ -155,9 +142,6 @@ class Arm(Node):
         msg.joint_names = JOINT_ORDER
         point = JointTrajectoryPoint()
         point.positions = [self.target_positions[joint] for joint in JOINT_ORDER]
-        # feed forward the commanded velocity so the controller plans continuous motion
-        # instead of braking to a stop at every republished waypoint - that stop-start
-        # cycling at UPDATE_PERIOD_S is what made the arm look like jello
         point.velocities = [velocities[joint] for joint in JOINT_ORDER]
         point.time_from_start = Duration(sec=0, nanosec=int(TRAJECTORY_DURATION_S * 1e9))
         msg.points = [point]

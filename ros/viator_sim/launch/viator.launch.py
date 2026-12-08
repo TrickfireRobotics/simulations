@@ -183,6 +183,26 @@ def generate_launch_description():
         )
         for tag_id, x in enumerate((-0.3, 0.0, 0.3))
     ]
+    spawn_weight = Node(
+        package="ros_gz_sim",
+        executable="create",
+        arguments=[
+            "-name",
+            "weight",
+            "-file",
+            get_asset("sim_worlds", "models", "weight", "model.sdf"),
+            "-x",
+            "0",
+            "-y",
+            "-3.0",
+            "-z",
+            "0.8",
+            "-Y",
+            str(math.pi),
+        ],
+        output="screen",
+        condition=IfCondition(LaunchConfiguration("weight")),
+    )
     rosbridge = Node(
         package="rosbridge_server",
         executable="rosbridge_websocket",
@@ -223,7 +243,7 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "zed_point_cloud_res",
                 default_value="REDUCED",
-                description="Simulated ZED point cloud resolution: COMPACT or REDUCED.",
+                description="Simulated ZED point cloud resolution: COMPACT or REDUCED",
             ),
             DeclareLaunchArgument(
                 "astronaut",
@@ -233,18 +253,22 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "ar_tags",
                 default_value="false",
-                description="Spawn 3 ArUco test tags (ids 0-2) ahead of Viator, "
-                "for testing ar_tag_detection.",
+                description="Spawn 3 ArUco test tags",
+            ),
+            DeclareLaunchArgument(
+                "weight",
+                default_value="false",
+                description="Spawn a dummy weight to test the arm with",
             ),
             DeclareLaunchArgument(
                 "follow_rover",
                 default_value="true",
-                description="Make the Gazebo camera follow Viator.",
+                description="Make the Gazebo camera follow Viator",
             ),
             DeclareLaunchArgument(
                 "joint_gui",
                 default_value="false",
-                description="Open the arm joint control GUI.",
+                description="Open the arm joint control GUI",
             ),
             *gazebo_launch_actions(
                 world_file,
@@ -253,6 +277,7 @@ def generate_launch_description():
             ),
             OpaqueFunction(function=robot_actions, args=[controller_config, urdf_file]),
             TimerAction(period=5.0, actions=[spawn_astronaut]),
+            TimerAction(period=5.0, actions=[spawn_weight]),
             clock_bridge_node(),
             rviz_node(rviz_config),
             joint_gui_node(urdf_file),

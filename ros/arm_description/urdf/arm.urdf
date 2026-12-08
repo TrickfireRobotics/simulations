@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="urdf_assembly">
-    
+
     <xacro:property name="mesh_path" value="package://arm_description/meshes" />
     <xacro:arg name="controller_config" default="" />
 
-        
-    
+
+
     <xacro:arg name="standalone" default="true" />
     <xacro:if value="$(arg standalone)">
     <link name="world" />
@@ -2117,12 +2117,12 @@
                         </material>
                 </visual>
         </link>
-        <joint name="baseplate_left_right" type="revolute">
+        <joint name="baseplate_left_right" type="continuous">
                 <origin xyz="-1.38745e-16 5.7804e-16 0.015" rpy="-3.14159 -1.59694e-16 -2.92371" />
                 <axis xyz="-0 -0 1" />
                 <parent link="arm_part_1_45" />
                 <child link="arm_part_1_38" />
-        <limit effort="10" velocity="10" lower="-3.141592653589793" upper="3.141592653589793" /></joint>
+        <limit effort="60" velocity="10" /></joint>
         <joint name="cylindrical_1" type="fixed">
                 <origin xyz="0.0025 -0.009 -6.64052e-14" rpy="-3.14159 2.36471e-12 -1.5708" />
                 <axis xyz="0 1 0" />
@@ -2653,18 +2653,18 @@
                 <parent link="arm_root" />
                 <child link="arm_turntable_plate" />
         </joint>
-        <joint name="gripper_left_right" type="revolute">
+        <joint name="gripper_left_right" type="continuous">
                 <origin xyz="0 -0.0017 -8.76035e-17" rpy="-8.37558e-16 2.18433e-15 -1.5708" />
                 <axis xyz="-1 0 0" />
                 <parent link="arm_part_1_2" />
                 <child link="arm_part_1_3" />
-        <limit effort="10" velocity="10" lower="-3.141592653589793" upper="3.141592653589793" /></joint>
+        <limit effort="60" velocity="10" /></joint>
         <joint name="gripper_up_down" type="revolute">
                 <origin xyz="0.0075 0.030625 0.022" rpy="0 -1.5708 -1.5708" />
                 <axis xyz="0 -1 0" />
                 <parent link="arm_part_1_7" />
                 <child link="arm_part_1_1" />
-        <limit effort="10" velocity="10" lower="-3.141592653589793" upper="3.141592653589793" /></joint>
+        <limit effort="60" velocity="10" lower="-3.141592653589793" upper="3.141592653589793" /></joint>
         <joint name="group_1_fastened_joint" type="fixed">
                 <origin xyz="0.015 6.99441e-15 -1.0075e-13" rpy="3.14159 -1.5492 1.5708" />
                 <axis xyz="-0 -0 -1" />
@@ -2844,7 +2844,7 @@
                 <axis xyz="-0 -0 1" />
                 <parent link="arm_washer_spacer" />
                 <child link="arm_left_finger_plate_top_section_3" />
-        <limit effort="10" velocity="10" lower="-0.8" upper="0.8" /></joint>
+        <limit effort="60" velocity="10" lower="-0.8" upper="0.8" /></joint>
         <joint name="revolute_2" type="fixed">
                 <origin xyz="0 0.014 5.55112e-17" rpy="3.14159 -0.0443675 -3.14159" />
                 <axis xyz="-0 -1 -0" />
@@ -2869,7 +2869,7 @@
                 <axis xyz="-0 -0 -1" />
                 <parent link="arm_washer_spacer_3" />
                 <child link="arm_left_finger_plate_top_section_2" />
-        <limit effort="10" velocity="10" lower="-0.8" upper="0.8" />
+        <limit effort="60" velocity="10" lower="-0.8" upper="0.8" />
         </joint>
         <joint name="claw_follower_shaft_fixed" type="fixed">
                 <origin xyz="-0.018345 -0.0892102 -0.003175" rpy="3.14159 -2.71137e-15 2.72574e-15" />
@@ -2889,13 +2889,18 @@
                 <axis xyz="-1 -2.29596e-16 0" />
                 <parent link="arm_part_1_15" />
                 <child link="arm_part_1_8" />
-        <limit effort="10" velocity="10" lower="-3.141592653589793" upper="3.141592653589793" /></joint>
+        <limit effort="60" velocity="10" lower="-3.141592653589793" upper="3.141592653589793" /></joint>
+        <!-- effort was a flat 10 N*m CAD-export default on every arm joint, not sized for
+        payload. Shoulder is the worst case: ~0.7m reach to the gripper means holding a 5kg
+        grasped weight alone needs ~34 N*m here (m*g*L), before any dynamic/acceleration
+        torque - bumped to 60 N*m (same bump applied to every joint, for consistency with
+        the rest of this file using one flat value) to give that real headroom. -->
         <joint name="shoulder_up_down" type="revolute">
                 <origin xyz="0 -0.0155 5.46631e-19" rpy="-1.5708 -3.66374e-15 -1.5708" />
                 <axis xyz="-1 0 0" />
                 <parent link="arm_1mt_054_006_1" />
                 <child link="arm_part_1_46" />
-                <limit effort="10" velocity="10" lower="-1.61808" upper="0.912649" />
+                <limit effort="60" velocity="10" lower="-1.61808" upper="0.912649" />
         </joint>
         <joint name="slider_1" type="fixed">
                 <origin xyz="-3.8565e-17 0.331327 -9.71445e-17" rpy="-3.14159 5.38097e-15 -3.14159" />
@@ -3039,5 +3044,5 @@
   <gazebo reference="arm_washer_spacer_2"><gravity>false</gravity></gazebo>
   <gazebo reference="arm_washer_spacer_3"><gravity>false</gravity></gazebo>
 
-  <gazebo><self_collide>true</self_collide></gazebo>
+  <gazebo><self_collide>false</self_collide></gazebo>
 </robot>

@@ -1,0 +1,44 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+    <model name="weight">
+        <static>false</static>
+        <link name="link">
+            <!-- Standing on its long edge: rolled 90 deg about X from the recentred bounding
+            box (0.199 x 0.27 x 0.179 m lying down), origin at the base centre -->
+            <inertial>
+                <pose>0 0 0.1349 0 0 0</pose>
+                <mass>5</mass>
+                <inertia>
+                    <ixx>0.04374</ixx>
+                    <iyy>0.046781</iyy>
+                    <izz>0.029861</izz>
+                    <ixy>0</ixy>
+                    <ixz>0</ixz>
+                    <iyz>0</iyz>
+                </inertia>
+            </inertial>
+
+            <collision name="collision">
+                <pose>0 0 0.1349 0 0 0</pose>
+                <geometry>
+                    <box>
+                        <size>0.1987 0.1794 0.2698</size>
+                    </box>
+                </geometry>
+            </collision>
+
+            <!-- Recentres the mesh (its raw coordinates aren't necessarily centred on the
+            object's own origin) and rolls it 90 deg to stand it up; flip the sign of the
+            roll here if it ends up facing the wrong way -->
+            <visual name="visual">
+                <pose>3.90891 -0.791719 -0.250962 1.5708 0 0</pose>
+                <geometry>
+                    <mesh>
+                        <uri>model://weight/meshes/weight.glb</uri>
+                        <scale>0.001 0.001 0.001</scale>
+                    </mesh>
+                </geometry>
+            </visual>
+        </link>
+    </model>
+</sdf>

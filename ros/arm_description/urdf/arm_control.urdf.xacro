@@ -16,9 +16,11 @@
         </hardware>
 
         <joint name="baseplate_left_right">
+            <!-- continuous joint now, so these bounds aren't the mechanical travel -
+            widened so gz_ros2_control's own command clamp doesn't block ongoing rotation -->
             <command_interface name="position">
-                <param name="min">-3.14</param>
-                <param name="max">3.14</param>
+                <param name="min">-1e6</param>
+                <param name="max">1e6</param>
             </command_interface>
 
             <state_interface name="position">
@@ -68,9 +70,11 @@
         </joint>
 
         <joint name="gripper_left_right">
+            <!-- continuous joint now, so these bounds aren't the mechanical travel -
+            widened so gz_ros2_control's own command clamp doesn't block ongoing rotation -->
             <command_interface name="position">
-                <param name="min">-3.14</param>
-                <param name="max">3.14</param>
+                <param name="min">-1e6</param>
+                <param name="max">1e6</param>
             </command_interface>
 
             <state_interface name="position">

@@ -41,3 +41,4 @@ joint_trajectory_controller:
             - velocity
 
         allow_nonzero_velocity_at_trajectory_end: true
+        open_loop_control: false

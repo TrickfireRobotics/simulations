@@ -23,6 +23,8 @@ JOINT_MIN = -3.14
 JOINT_MAX = 3.14
 DEFAULT_DURATION = 2.0
 DISCOVERY_TIMEOUT_S = 30.0  # seconds to wait for /joint_states
+DEFAULT_JOG_SPEED = 0.5  # rad/s
+JOG_TICK_MS = 50
 
 
 class JointPublisher(Node):
@@ -41,25 +43,54 @@ class JointPublisher(Node):
             JointState, "/joint_states", self._on_joint_states, 10
         )
 
-    def _parse_urdf_joints(self, urdf_file_name: str) -> dict[str, dict[str, float | int]]:
-        """Reads through the urdf, gets all the urdf revolute joints, parses the
-        max and min angles and returns them in the form of a dictionary"""
+    def _parse_urdf_joints(self, urdf_file_name: str) -> dict[str, dict]:
+        """Reads through the urdf, gets all revolute and continuous joints, parses
+        the max and min angles (continuous joints have none) and returns them in
+        the form of a dictionary.
+
+        A combined robot description (e.g. a rover with wheels alongside an arm)
+        can define continuous joints driven by a velocity interface - those belong
+        to a different controller/topic entirely and would make the arm's
+        trajectory controller reject any message this GUI sends. Restrict to
+        joints with a position command_interface in <ros2_control>, when present."""
 
         doc = xacro.process_file(urdf_file_name)
         root = et.fromstring(doc.toxml())
+
+        position_joints = {
+            joint.get("name")
+            for ros2_control in root.iter("ros2_control")
+            for joint in ros2_control.findall("joint")
+            if joint.find("command_interface[@name='position']") is not None
+        }
+
         joints = {}
         for joint in root.iter("joint"):
-            if joint.get("type") == "revolute":
-                name = joint.get("name")
-                limit = joint.find("limit")
+            joint_type = joint.get("type")
+            if joint_type not in ("revolute", "continuous"):
+                continue
+            name = joint.get("name")
+            if name is None:
+                continue
+            if position_joints and name not in position_joints:
+                continue
 
-                if name is not None and limit is not None:
-                    # initially origin angle will be 0, when a joint is discovered update value
-                    joints[name] = {
-                        "min": float(limit.get("lower", JOINT_MAX)),
-                        "max": float(limit.get("upper", JOINT_MIN)),
-                        "origin": 0.0,
-                    }
+            is_continuous = joint_type == "continuous"
+            limit = joint.find("limit")
+            if is_continuous or limit is None:
+                min_angle = None
+                max_angle = None
+            else:
+                min_angle = float(limit.get("lower", JOINT_MIN))
+                max_angle = float(limit.get("upper", JOINT_MAX))
+
+            # initially origin angle will be 0, when a joint is discovered update value
+            joints[name] = {
+                "min": min_angle,
+                "max": max_angle,
+                "origin": 0.0,
+                "continuous": is_continuous,
+            }
         return joints
 
     def _on_joint_states(self, msg: JointState) -> None:
@@ -147,8 +178,22 @@ class JointGui:
         self._topic_var = tk.StringVar()
         self._topics_combo: ttk.Combobox | None = None
 
+        # Per-joint limit/continuous configuration
+        self.continuous_vars: dict[str, tk.BooleanVar] = {}
+        self.min_vars: dict[str, tk.StringVar] = {}
+        self.max_vars: dict[str, tk.StringVar] = {}
+        self.min_entries: dict[str, ttk.Entry] = {}
+        self.max_entries: dict[str, ttk.Entry] = {}
+        self.control_areas: dict[str, tk.Frame] = {}
+        self.scales: dict[str, ttk.Scale] = {}
+
+        # Jog state for continuous joints
+        self.jog_speed_vars: dict[str, tk.DoubleVar] = {}
+        self.jog_positions: dict[str, float] = {}
+        self.jog_after_ids: dict[str, str] = {}
+
         root.title("Joint GUI")
-        root.minsize(420, 120)
+        root.minsize(620, 120)
 
         # Discovery / status label shown while waiting
         self._status_label = tk.Label(root, textvariable=self.status_var, fg="gray")
@@ -220,30 +265,55 @@ class JointGui:
 
         ttk.Separator(self._controls, orient=tk.HORIZONTAL).pack(fill=tk.X, padx=16, pady=6)
 
-        # --- Joint sliders ---
+        # --- Joint rows ---
         for joint in joints:
+            info = self.node.possible_joints[joint]
             frame = tk.Frame(self._controls, pady=3)
             frame.pack(fill=tk.X, padx=16)
 
             tk.Label(frame, text=joint, width=14, anchor="w").pack(side=tk.LEFT)
 
-            var = tk.DoubleVar(value=0.0)
-            self.sliders[joint] = var
-            max_angle = self.node.possible_joints[joint]["max"]
-            min_angle = self.node.possible_joints[joint]["min"]
-            ttk.Scale(
-                frame,
-                from_=min_angle,
-                to=max_angle,
-                orient=tk.HORIZONTAL,
-                variable=var,
-                length=220,
-                command=lambda val, j=joint: self._on_slider(j, val),  # type: ignore[misc]
-            ).pack(side=tk.LEFT, padx=6)
+            min_var = tk.StringVar(
+                value=f"{info['min']:.3f}" if info["min"] is not None else f"{JOINT_MIN:.3f}"
+            )
+            max_var = tk.StringVar(
+                value=f"{info['max']:.3f}" if info["max"] is not None else f"{JOINT_MAX:.3f}"
+            )
+            self.min_vars[joint] = min_var
+            self.max_vars[joint] = max_var
+
+            min_entry = ttk.Entry(frame, textvariable=min_var, width=6)
+            min_entry.pack(side=tk.LEFT, padx=(6, 2))
+            min_entry.bind("<Return>", lambda e, j=joint: self._apply_limits(j))
+            min_entry.bind("<FocusOut>", lambda e, j=joint: self._apply_limits(j))
+            self.min_entries[joint] = min_entry
+
+            control_area = tk.Frame(frame)
+            control_area.pack(side=tk.LEFT, padx=4)
+            self.control_areas[joint] = control_area
+
+            max_entry = ttk.Entry(frame, textvariable=max_var, width=6)
+            max_entry.pack(side=tk.LEFT, padx=(2, 6))
+            max_entry.bind("<Return>", lambda e, j=joint: self._apply_limits(j))
+            max_entry.bind("<FocusOut>", lambda e, j=joint: self._apply_limits(j))
+            self.max_entries[joint] = max_entry
 
             lbl = tk.Label(frame, text=" 0.000", width=7, anchor="w")
             lbl.pack(side=tk.LEFT)
             self.value_labels[joint] = lbl
+
+            cont_var = tk.BooleanVar(value=bool(info["continuous"]))
+            self.continuous_vars[joint] = cont_var
+            self.jog_speed_vars[joint] = tk.DoubleVar(value=DEFAULT_JOG_SPEED)
+            ttk.Checkbutton(
+                frame,
+                text="Continuous",
+                variable=cont_var,
+                command=lambda j=joint: self._toggle_continuous(j),
+            ).pack(side=tk.LEFT, padx=4)
+
+            self._build_joint_control(joint)
+            self._set_limit_entries_state(joint)
 
         ttk.Separator(self._controls, orient=tk.HORIZONTAL).pack(fill=tk.X, padx=16, pady=6)
 
@@ -274,6 +344,149 @@ class JointGui:
         tk.Label(self.root, textvariable=self.status_var, fg="gray").pack(pady=(0, 8))
 
     # ------------------------------------------------------------------
+    # Per-joint control building (slider vs. jog)
+    # ------------------------------------------------------------------
+
+    def _build_joint_control(self, joint: str) -> None:
+        """Populate a joint's control area with either a bounded slider or,
+        for continuous joints, jog buttons - replacing whatever was there before"""
+        area = self.control_areas[joint]
+        for child in area.winfo_children():
+            child.destroy()
+        self.scales.pop(joint, None)
+
+        if self.continuous_vars[joint].get():
+            self._build_jog_control(joint, area)
+        else:
+            self._build_slider_control(joint, area)
+
+    def _build_slider_control(self, joint: str, area: tk.Frame) -> None:
+        """Build a bounded position slider using the joint's current min/max"""
+        min_angle, max_angle = self._read_limits(joint)
+        var = tk.DoubleVar(value=0.0)
+        self.sliders[joint] = var
+        scale = ttk.Scale(
+            area,
+            from_=min_angle,
+            to=max_angle,
+            orient=tk.HORIZONTAL,
+            variable=var,
+            length=220,
+            command=lambda val, j=joint: self._on_slider(j, val),  # type: ignore[misc]
+        )
+        scale.pack(side=tk.LEFT)
+        self.scales[joint] = scale
+
+    def _build_jog_control(self, joint: str, area: tk.Frame) -> None:
+        """Build jog buttons + speed spinbox for a continuous (spin forever) joint"""
+        self.sliders.pop(joint, None)
+
+        jog_left = ttk.Button(area, text="◀")
+        jog_left.pack(side=tk.LEFT)
+        jog_left.bind("<ButtonPress-1>", lambda e, j=joint: self._start_jog(j, -1))
+        jog_left.bind("<ButtonRelease-1>", lambda e, j=joint: self._stop_jog(j))
+
+        ttk.Spinbox(
+            area,
+            from_=0.05,
+            to=5.0,
+            increment=0.05,
+            textvariable=self.jog_speed_vars[joint],
+            width=5,
+        ).pack(side=tk.LEFT, padx=4)
+        tk.Label(area, text="rad/s").pack(side=tk.LEFT, padx=(0, 4))
+
+        jog_right = ttk.Button(area, text="▶")
+        jog_right.pack(side=tk.LEFT)
+        jog_right.bind("<ButtonPress-1>", lambda e, j=joint: self._start_jog(j, 1))
+        jog_right.bind("<ButtonRelease-1>", lambda e, j=joint: self._stop_jog(j))
+
+    def _read_limits(self, joint: str) -> tuple[float, float]:
+        """Parse the joint's min/max entry fields, falling back to the global
+        defaults if they're empty or invalid"""
+        try:
+            min_angle = float(self.min_vars[joint].get())
+        except ValueError:
+            min_angle = JOINT_MIN
+        try:
+            max_angle = float(self.max_vars[joint].get())
+        except ValueError:
+            max_angle = JOINT_MAX
+        if min_angle > max_angle:
+            min_angle, max_angle = max_angle, min_angle
+        return min_angle, max_angle
+
+    def _set_limit_entries_state(self, joint: str) -> None:
+        """Limits don't apply to continuous joints, so disable their entries while jogging"""
+        state = "disabled" if self.continuous_vars[joint].get() else "normal"
+        self.min_entries[joint].config(state=state)
+        self.max_entries[joint].config(state=state)
+
+    def _apply_limits(self, joint: str) -> None:
+        """Push edited min/max entry values into the slider's range and the node's
+        tracked limits, clamping the current slider value if it's now out of range"""
+        if self.continuous_vars[joint].get():
+            return
+        min_angle, max_angle = self._read_limits(joint)
+        self.min_vars[joint].set(f"{min_angle:.3f}")
+        self.max_vars[joint].set(f"{max_angle:.3f}")
+        self.node.possible_joints[joint]["min"] = min_angle
+        self.node.possible_joints[joint]["max"] = max_angle
+
+        scale = self.scales.get(joint)
+        if scale is not None:
+            scale.config(from_=min_angle, to=max_angle)
+            var = self.sliders[joint]
+            clamped = min(max(var.get(), min_angle), max_angle)
+            if clamped != var.get():
+                var.set(clamped)
+                self.value_labels[joint].config(text=f"{clamped:+.3f}")
+
+    def _toggle_continuous(self, joint: str) -> None:
+        """Flip a joint between a bounded slider and continuous jog controls"""
+        self._stop_jog(joint)
+        self.node.possible_joints[joint]["continuous"] = self.continuous_vars[joint].get()
+        self._set_limit_entries_state(joint)
+        self._build_joint_control(joint)
+        if not self.continuous_vars[joint].get():
+            self._apply_limits(joint)
+
+    # ------------------------------------------------------------------
+    # Jogging (continuous joints)
+    # ------------------------------------------------------------------
+
+    def _start_jog(self, joint: str, direction: int) -> None:
+        """Begin repeatedly nudging a continuous joint's position while a jog button is held"""
+        if joint in self.jog_after_ids:
+            return
+        self.jog_positions.setdefault(
+            joint, self.node.current_positions.get(joint, self.node.possible_joints[joint]["origin"])
+        )
+        self._jog_tick(joint, direction)
+
+    def _jog_tick(self, joint: str, direction: int) -> None:
+        """One jog step: advance the tracked position and publish it, then reschedule"""
+        speed = self.jog_speed_vars[joint].get()
+        dt = JOG_TICK_MS / 1000.0
+        self.jog_positions[joint] += direction * speed * dt
+        self.value_labels[joint].config(text=f"{self.jog_positions[joint]:+.3f}")
+
+        topic = self._topic_var.get().strip()
+        if topic:
+            joints, positions = self._full_target_positions()
+            self.node.publish(topic, joints, positions, duration=dt * 2)
+
+        self.jog_after_ids[joint] = self.root.after(
+            JOG_TICK_MS, lambda: self._jog_tick(joint, direction)
+        )
+
+    def _stop_jog(self, joint: str) -> None:
+        """Stop jogging a joint, cancelling its scheduled position updates"""
+        after_id = self.jog_after_ids.pop(joint, None)
+        if after_id is not None:
+            self.root.after_cancel(after_id)
+
+    # ------------------------------------------------------------------
     # Callbacks
     # ------------------------------------------------------------------
 
@@ -281,35 +494,66 @@ class JointGui:
         """Update the numeric label next to a slider whenever its value changes"""
         self.value_labels[joint].config(text=f"{float(val):+.3f}")
 
+    def _full_target_positions(self) -> tuple[list[str], list[float]]:
+        """Build the complete joint_names/positions pair for every discovered joint.
+
+        joint_trajectory_controller rejects a trajectory unless it names every
+        joint it controls, so any publish - a full Send or a single-joint jog
+        step - has to include all of them, not just the one being changed."""
+        joints = list(self.node.joint_names)
+        positions = []
+        for j in joints:
+            if j in self.sliders:
+                positions.append(self.sliders[j].get() + self.node.possible_joints[j]["origin"])
+            else:
+                positions.append(
+                    self.jog_positions.get(
+                        j,
+                        self.node.current_positions.get(
+                            j, self.node.possible_joints[j]["origin"]
+                        ),
+                    )
+                )
+        return joints, positions
+
     def _send(self) -> None:
-        """Read current slider positions and publish a trajectory command to the selected topic"""
-        joints = self.node.joint_names
-        positions = [self.sliders[j].get() + self.node.possible_joints[j]["origin"] for j in joints]
+        """Read current slider/jog positions and publish a full trajectory command"""
         topic = self._topic_var.get().strip()
         if not topic:
             self.status_var.set("No topic selected")
             return
+        joints, positions = self._full_target_positions()
         self.node.publish(topic, joints, positions, self.duration_var.get())
         self.status_var.set(f"Sent to {topic}: {[f'{p:.2f}' for p in positions]}")
 
     def _sync(self) -> None:
-        """Sync sliders to the current joint positions reported by /joint_states"""
+        """Sync sliders to the current joint positions reported by /joint_states,
+        and resync jog joints' tracked position so jogging resumes from reality"""
         current = self.node.current_positions
         if not current:
             self.status_var.set("No joint state data available")
             return
         for joint in self.node.joint_names:
-            if joint in current:
+            if joint not in current:
+                continue
+            if joint in self.sliders:
                 offset = current[joint] - self.node.possible_joints[joint]["origin"]
                 self.sliders[joint].set(offset)
                 self.value_labels[joint].config(text=f"{offset:+.3f}")
-        self.status_var.set("Synced sliders to current joint positions")
+            else:
+                self.jog_positions[joint] = current[joint]
+                self.value_labels[joint].config(text=f"{current[joint]:+.3f}")
+        self.status_var.set("Synced to current joint positions")
 
     def _reset(self) -> None:
-        """Zero all joint sliders and reset their display labels"""
+        """Zero all bounded joint sliders and reset tracked jog positions to origin"""
         for joint in self.node.joint_names:
-            self.sliders[joint].set(0.0)
-            self.value_labels[joint].config(text="0.0")
+            if joint in self.sliders:
+                self.sliders[joint].set(0.0)
+                self.value_labels[joint].config(text="0.0")
+            else:
+                self.jog_positions[joint] = self.node.possible_joints[joint]["origin"]
+                self.value_labels[joint].config(text="0.0")
         self.status_var.set("Reset")
 
 

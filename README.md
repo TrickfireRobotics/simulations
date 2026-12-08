@@ -30,5 +30,7 @@ Some simulation assets are vendored from outside sources:
 - **Walking person model** - by Marina Kollmitz, created with [MakeHuman](http://www.makehuman.org/)
 - **Hammer model** - by Nate Koenig / Open Source Robotics Foundation
 - **Space skybox starfield** - built from NASA/Goddard Space Flight Center's [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/) (Gaia DR2 data: ESA/Gaia/DPAC)
+- **Astronaut model** - from [Sketchfab](https://skfb.ly/oVwuz) by Antropik, licensed under [Creative Commons Attribution](http://creativecommons.org/licenses/by/4.0/).
+- **Spart Weight model** - from [Sketchfab](https://skfb.ly/oJYxZ) by Sahil_3D, licensed under [Creative Commons Attribution](http://creativecommons.org/licenses/by/4.0/).
 
 See each model's directory under `ros/sim_worlds/models/` for full attribution and license details. Thank you to each one of these sources for providing these assets!
