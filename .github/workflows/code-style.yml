@@ -28,7 +28,7 @@ jobs:
             - uses: actions/checkout@v7
 
             - name: Install shfmt
-              uses: mfinelli/setup-shfmt@v4
+              uses: mfinelli/setup-shfmt@v5
 
             - name: Check shell formatting
               run: shfmt -d .devcontainer/ docker/
